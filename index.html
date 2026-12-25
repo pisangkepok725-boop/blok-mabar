@@ -76,12 +76,12 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 15</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 16</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=i=>document.getElementById(i),H=48,S=16,SEA=8;let DIST=3;
+const $=i=>document.getElementById(i),H=48,S=16,SEA=12;let DIST=3;
 const COL=[0,0x5fae3c,0x8a5a33,0x8d8d8d,0xc99a55,0x2f7d32,0x3b7dd8,0xe3d28a,0xf2f6f8];
 const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu','Meja Kerja','Ransel','Pedang','Kapak','Sekop','Daging','Sate','Telur','Sup','Kayu Birch','Daun Pinus','Daun Sakura','Kaktus','Es','Bata','Kaca','Batu Bata','Jerami','Lampu'];
 const WOOD=t=>t==4||t==24,LEAF=t=>t==5||t==25||t==26;
@@ -135,20 +135,24 @@ function noise(x,z){
 }
 function column(X,Z){
   const flat=cfg.type=="f";
-  const gunung=Math.max(0,noise(X/110+7,Z/110)-(cfg.type=="g"?.32:.5));
-  const lembah=Math.abs(noise(X/75+300,Z/75)-.5);
-  let h=10;
-  if(!flat){h=4+noise(X/60,Z/60)*10+noise(X/17,Z/17)*5+gunung*gunung*120*(.6+noise(X/13,Z/13)*.6);
-    if(lembah<.05)h-=(1-lembah/.05)*(h-SEA+2);h=Math.max(3,Math.min(36,Math.floor(h)))}
+  const benua=noise(X/300+50,Z/300+20),gunung=Math.max(0,noise(X/110+7,Z/110)-(cfg.type=="g"?.32:.5)),sungai=Math.abs(noise(X/75+300,Z/75)-.5);
+  let h=14,laut=false;
+  if(!flat){
+    h=SEA-2+noise(X/60,Z/60)*8+noise(X/17,Z/17)*4+gunung*gunung*120*(.6+noise(X/13,Z/13)*.6);
+    if(sungai<.04)h-=(1-sungai/.04)*(h-SEA+2); // sungai dan lembah
+    if(noise(X/34+500,Z/34)>.76&&h<SEA+7)h=SEA-3; // danau
+    if(benua<.43){const f=Math.min(1,(.43-benua)/.08);h+=(3+noise(X/21,Z/21)*4-h)*f;laut=f>.5}
+    h=Math.max(2,Math.min(40,Math.floor(h)));
+  }
   const hot=noise(X/220+40,Z/220),wet=noise(X/190,Z/190+90);
-  const bio=flat?(wet>.55?'hutan':'padang'):h>24?'salju':h<=SEA+1?'pantai':hot>.64?'gurun':hot<.33?'salju':wet>.66?'sakura':wet>.45?'hutan':'padang';
+  const bio=flat?(wet>.55?'hutan':'padang'):laut?'laut':h>30?'salju':h<=SEA+1?'pantai':hot>.64?'gurun':hot<.33?'salju':wet>.66?'sakura':wet>.45?'hutan':'padang';
   return{h,bio};
 }
 function gen(cx,cz){
   const d=new Uint8Array(S*S*H),ox=cx*S,oz=cz*S;
   const set=(X,y,Z,t,keep)=>{const x=X-ox,z=Z-oz;if(x<0||z<0||x>=S||z>=S||y<0||y>=H)return;const i=x+z*S+y*S*S;if(!keep||!d[i])d[i]=t};
   for(let X=ox;X<ox+S;X++)for(let Z=oz;Z<oz+S;Z++){
-    const {h,bio}=column(X,Z),top=bio=='pantai'||bio=='gurun'?7:h>28?28:bio=='salju'?8:h>21?3:1;
+    const {h,bio}=column(X,Z),top=bio=='laut'||bio=='pantai'||bio=='gurun'?7:h>34?28:bio=='salju'?8:h>27?3:1;
     for(let y=0;y<=h;y++)set(X,y,Z,y==h?top:y>h-4?(top==7?7:2):y>2&&y%6==0?2:3);
     for(let y=h+1;y<=SEA;y++)set(X,y,Z,6);
   }
@@ -159,7 +163,7 @@ function gen(cx,cz){
   const G=8;
   for(let gx=Math.floor((ox-8)/G);gx<=Math.floor((ox+S+8)/G);gx++)for(let gz=Math.floor((oz-8)/G);gz<=Math.floor((oz+S+8)/G);gz++){
     const x=gx*G+(rnd(gx*3+1,gz*5+2)*4|0),z=gz*G+(rnd(gx*7+3,gz*11+4)*4|0),{h,bio}=column(x,z),r=rnd(x,z*3);
-    if(h<=SEA||h>24||rnd(x*7,z*7)>{hutan:.75,sakura:.6,salju:.5,padang:.14,gurun:.2,pantai:.3}[bio])continue;
+    if(h<=SEA||h>30||rnd(x*7,z*7)>{hutan:.75,sakura:.6,salju:.5,padang:.14,gurun:.2,pantai:.3}[bio])continue;
     const y=h+1,trunk=(n,t)=>{for(let i=0;i<n;i++)set(x,y+i,z,t)};
     const thick=(n,t)=>{for(let i=-1;i<n;i++)for(const a of [0,1])for(const b of [0,1])set(x+a,y+i,z+b,t)};
     if(bio=='gurun'){trunk(3+(r*2|0),27);set(x+1,y+1,z,27);set(x+1,y+2,z,27)}
@@ -226,6 +230,26 @@ pg.fillStyle='#fff';pg.fillRect(22,3,5,3);pg.fillRect(23,2,3,5);pg.fillStyle='#f
 const pt=new THREE.CanvasTexture(pc);pt.magFilter=pt.minFilter=THREE.NearestFilter;
 const gmat=new THREE.MeshLambertMaterial({map:pt,alphaTest:.5,side:THREE.DoubleSide,emissive:0x0a1a05});
 gmat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(uv.y>.5)transformed.x+=sin(wind*2.5+position.x*2.+position.z)*.09;')};
+const fallMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{wind,terang:{value:1}},
+  vertexShader:'varying vec2 u;varying vec3 p;void main(){u=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform float wind,terang;varying vec2 u;varying vec3 p;void main(){float k=floor((p.x+p.z)*6.);float a=fract(floor(p.y*8.+wind*22.+sin(k*7.3)*9.)/11.+sin(k)*.5);float b=step(.62,a);gl_FragColor=vec4(mix(vec3(.3,.62,.92),vec3(.95,.98,1.),max(b,u.y))*terang,mix(.72,.95,max(b,u.y)));}'});
+function falls(c){
+  const p=[],uv=[];c.falls=[];
+  const quad=(a,b,d,e,f)=>{const q=[a,b,d,a,d,e];q.forEach(v=>{p.push(...v);uv.push(0,f)})};
+  for(let x=0;x<S;x++)for(let z=0;z<S;z++){
+    const X=c.cx*S+x,Z=c.cz*S+z;if(rnd(X*31+7,Z*47+11)>.35)continue;
+    const h=column(X,Z).h;if(h<SEA+4)continue;
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const n=column(X+dx,Z+dz).h;if(h-n<2)continue;
+      const ex=dx?X+(dx>0?1.04:-.04):X,ez=dz?Z+(dz>0?1.04:-.04):Z,wx=dz?1:0,wz=dx?1:0;
+      quad([ex,n+1,ez],[ex+wx,n+1,ez+wz],[ex+wx,h+1,ez+wz],[ex,h+1,ez],0);
+      const y=n+1.05;quad([X+dx-.3,y,Z+dz-.3],[X+dx+1.3,y,Z+dz-.3],[X+dx+1.3,y,Z+dz+1.3],[X+dx-.3,y,Z+dz+1.3],1); // buih di bawah
+      c.falls.push([ex,n+1,ez]);break;
+    }
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeBoundingSphere();
+  if(c.fall){c.fall.geometry.dispose();c.fall.geometry=g}else{c.fall=new THREE.Mesh(g,fallMat);scene.add(c.fall)}
+}
 function tufts(c){
   const p=[],uv=[],nor=[];
   for(let x=0;x<S;x++)for(let z=0;z<S;z++){
@@ -247,13 +271,16 @@ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32
 const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.5,sizeAttenuation:false,fog:false}));scene.add(stars);
 mat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(uv.x>.15625&&uv.x<.1875||uv.x>.40625&&uv.x<.46875){transformed.x+=sin(wind*2.+position.x+position.y)*.07;transformed.z+=cos(wind*1.6+position.z+position.y)*.05;}')};
 wmat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;
-  sh.vertexShader='uniform float wind;varying vec3 wp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=(sin(wind*2.+position.x*1.3+position.z*.7)+sin(wind*1.4-position.z*1.1))*.05-.12;wp=transformed;');
+  sh.vertexShader='uniform float wind;varying vec3 wp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y+=(sin(wind*2.+position.x*1.3+position.z*.7)+sin(wind*1.4-position.z*1.1))*.04+sin(position.x*.35+position.z*.2+wind*1.3)*.11-.16;wp=transformed;');
   sh.fragmentShader='uniform float wind;varying vec3 wp;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`
   float r1=sin(wp.x*1.9+wind*1.7+sin(wp.z*.8)),r2=sin(wp.z*2.3-wind*1.3+sin(wp.x*.7));
   vec3 v=normalize(cameraPosition-wp);float f=pow(1.-clamp(v.y,0.,1.),3.);
   gl_FragColor.rgb=mix(gl_FragColor.rgb*(.92+.12*r1*r2),fogColor*1.08,f*.75);
   gl_FragColor.rgb+=fogColor*pow(max(0.,r1*r2),10.)*.6;
   gl_FragColor.a=mix(.32,.82,f);
+  float buih=clamp((max(vColor.r,0.)-1.)*1.3,0.,1.)*(.6+.4*sin(wind*2.5+wp.x*5.+sin(wp.z*4.)));
+  float puncak=smoothstep(.85,1.,sin(wp.x*.35+wp.z*.2+wind*1.3))*step(.3,r1*r2);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*1.25,clamp(buih+puncak*.5,0.,.9));gl_FragColor.a=max(gl_FragColor.a,buih*.9);
   #include <fog_fragment>`)};
 const RN=350,rp=new Float32Array(RN*6),rg2=new THREE.BufferGeometry();rg2.setAttribute('position',new THREE.BufferAttribute(rp,3));
 const rain=new THREE.LineSegments(rg2,new THREE.LineBasicMaterial({color:0xbcd6ff,transparent:true,opacity:.6}));rain.frustumCulled=false;scene.add(rain);
@@ -288,7 +315,7 @@ function breeze(dt){
 }
 const FACES=[[1,0,0,.8,[1,0,0,1,1,0,1,1,1,1,0,1]],[-1,0,0,.8,[0,0,0,0,1,0,0,1,1,0,0,1]],[0,1,0,1,[0,1,0,1,1,0,1,1,1,0,1,1]],[0,-1,0,.5,[0,0,0,1,0,0,1,0,1,0,0,1]],[0,0,1,.65,[0,0,1,1,0,1,1,1,1,0,1,1]],[0,0,-1,.65,[0,0,0,1,0,0,1,1,0,0,1,0]]];
 function build(c){
-  c.dirty=false;tufts(c);const A=[[],[],[],[]],B=[[],[],[],[]];
+  c.dirty=false;tufts(c);falls(c);const A=[[],[],[],[]],B=[[],[],[],[]];
   for(let y=0;y<H;y++)for(let z=0;z<S;z++)for(let x=0;x<S;x++){
     const t=c.d[x+z*S+y*S*S];if(!t)continue;
     const X=c.cx*S+x,Z=c.cz*S+z;
@@ -301,6 +328,7 @@ function build(c){
         const at=(...u)=>{const q=[X+dx,y+dy,Z+dz];for(const a of u)q[a]+=o[a];return solid(...q)?1:0};
         sh[i]=(1-.2*(at(ax[0])+at(ax[1])+at(...ax)));
       }
+      if(t==6)for(let i=0;i<4;i++){const vx=X+v[i*3],vz=Z+v[i*3+2];sh[i]=solid(vx-1,y,vz-1)||solid(vx,y,vz-1)||solid(vx-1,y,vz)||solid(vx,y,vz)?1.9:1}
       const e=[0,1,2].map(a=>v[3+a]-v[a]),f=[0,1,2].map(a=>v[6+a]-v[a]);
       const flip=(e[1]*f[2]-e[2]*f[1])*dx+(e[2]*f[0]-e[0]*f[2])*dy+(e[0]*f[1]-e[1]*f[0])*dz<0;
       for(const i of flip?[0,2,1,0,3,2]:[0,1,2,0,2,3]){
@@ -329,7 +357,7 @@ function stream(){
   }
   if(best)build(best); // satu chunk per frame biar tidak macet
   for(const [k,c] of chunks)if(Math.abs(c.cx-px)>DIST+1||Math.abs(c.cz-pz)>DIST+1){
-    for(const m of [c.mesh,c.water,c.grass])if(m){scene.remove(m);m.geometry.dispose()}chunks.delete(k);
+    for(const m of [c.mesh,c.water,c.grass,c.fall])if(m){scene.remove(m);m.geometry.dispose()}chunks.delete(k);
   }
 }
 
@@ -337,7 +365,10 @@ function stream(){
 const me={x:8,y:47,z:8,vy:0,r:0,q:-.3,ground:false};
 const send=(c,m)=>{if(c&&c.open)c.send(m)};
 const broadcast=(m,skip)=>{for(const c of guests.keys())if(c!==skip)send(c,m)};
-function start(){survival=$('mode').value=='s';started=true;goFull();choose(0);$('menu').style.display='none'}
+function spawn(){
+  for(let r=0;r<80;r++)for(let k=0;k<8;k++){const x=8+Math.round(Math.cos(k*.8)*r*8),z=8+Math.round(Math.sin(k*.8)*r*8),h=column(x,z).h;if(h>SEA+1&&h<30){me.x=x+.5;me.z=z+.5;me.y=47;me.vy=0;return}}
+}
+function start(){spawn();survival=$('mode').value=='s';started=true;goFull();choose(0);$('menu').style.display='none'}
 function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
 function human(shirt){
   const g=new THREE.Group();
@@ -501,7 +532,7 @@ $('bag').onclick=()=>toggle('tas');$('book').onclick=()=>toggle('resep');
 $('view').onclick=()=>view^=1;
 function goFull(){const p=document.documentElement.requestFullscreen?.();p?.then(()=>screen.orientation.lock('landscape')).catch(()=>{})}
 $('full').onclick=goFull;
-function hurt(n){if(!survival)return;hp-=n;sfx(220,.25,.4,.4);if(hp<=0){hp=food=10;me.x=me.z=8;me.y=47;me.vy=0;alert('Kamu pingsan, kembali ke titik awal.')}}
+function hurt(n){if(!survival)return;hp-=n;sfx(220,.25,.4,.4);if(hp<=0){hp=food=10;spawn();alert('Kamu pingsan, kembali ke titik awal.')}}
 let ticks=0;setInterval(()=>{if(!started||!survival||$('menu').style.display!='none')return;ticks++;if(ticks%6==0&&food>0)food--;if(!food)hurt(1);else if(food>7&&hp<10)hp++},5000);
 // ---------- hewan jinak ----------
 const phase=()=>cfg.time=='1'?Math.PI/2:cfg.time=='2'?Math.PI*1.5:Date.now()/480000*2*Math.PI;
@@ -629,6 +660,19 @@ function burst([x,y,z],t){
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++){const q=new THREE.Mesh(bitGeo,m);q.position.set(x+.5+a*.3,y+.5+b*.3,z+.5+c*.3);scene.add(q);bits.push({q,m,v:[a*1.4,b*1.4+2,c*1.4],t:.5})}
 }
 function debris(dt){for(let i=bits.length-1;i>=0;i--){const p=bits[i];p.t-=dt;p.v[1]-=12*dt;p.q.position.x+=p.v[0]*dt;p.q.position.y+=p.v[1]*dt;p.q.position.z+=p.v[2]*dt;if(p.t<0){scene.remove(p.q);p.m.dispose();bits.splice(i,1)}}}
+const critter=(n,parts)=>Array.from({length:n},()=>{const g=new THREE.Group();g.sayap=[];for(const [w,h,d,c,x,y,z,flap] of parts){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);if(flap)g.sayap.push(m)}g.visible=false;scene.add(g);return g});
+const fish=[0xff8a2a,0xffd23f,0x8fd3ff].flatMap(c=>critter(4,[[.12,.18,.34,c,0,0,0],[.03,.16,.12,c,0,0,.22,1],[.13,.04,.04,0x111111,0,.03,-.13]]));
+const birds=critter(6,[[.18,.14,.42,0x2e2a2a,0,0,0],[.6,.04,.2,0x3d3838,-.38,0,0,1],[.6,.04,.2,0x3d3838,.38,0,0,1],[.08,.06,.12,0xf2a32a,0,0,-.26]]);
+let lifeT=0,splash=0;
+function life(dt,light){
+  lifeT+=dt;fallMat.uniforms.terang.value=light;
+  fish.forEach((g,i)=>{
+    if(!g.home||Math.hypot(g.home[0]-me.x,g.home[1]-me.z)>30){g.visible=false;const x=me.x+Math.random()*40-20,z=me.z+Math.random()*40-20;if(column(Math.floor(x),Math.floor(z)).h>SEA-3)return;g.home=[x,z];g.visible=true}
+    const a=lifeT*(.5+i%3*.2)+i;g.position.set(g.home[0]+Math.sin(a)*2.5,SEA-.8-(i%3)*.5+Math.sin(a*2)*.2,g.home[1]+Math.cos(a)*2.5);g.rotation.y=a-Math.PI/2;g.sayap[0].rotation.y=Math.sin(lifeT*12+i)*.5;
+  });
+  birds.forEach((g,i)=>{g.visible=daylight()>.6;const a=lifeT*.12+i*.09;g.position.set(me.x+Math.sin(a)*(30+i%2*3),38+Math.sin(a*5+i)*1.5,me.z+Math.cos(a)*(30+i*1.5));g.rotation.y=a-Math.PI/2;g.sayap.forEach((w,n)=>w.rotation.z=(n?-1:1)*Math.sin(lifeT*7+i)*.6)});
+  if((splash-=dt)<0){splash=.25;let d=14;for(const c of chunks.values())for(const [x,y,z] of c.falls||[])d=Math.min(d,Math.hypot(x-me.x,y-me.y,z-me.z));if(d<14)sfx(900,.35,.3*(1-d/14))}
+}
 function mine(dt){
   const a=mining&&started&&target();if(!a){prog=0;crack.visible=false;$('x').textContent='+';return}
   const k=a.c.join();if(k!=mine.k){mine.k=k;prog=0}
@@ -715,7 +759,7 @@ function loop(now){
   scene.fog.color.copy(scene.background);
   drops(dt);breeze(dt);
   if(me.ground&&(f||s)){steps+=dt*(keys.shift?11:8);if(steps>3){steps=0;const bawah=get(Math.floor(me.x),Math.floor(me.y-.1),Math.floor(me.z));sfx(material(bawah),.08,.3)}}
-  weather(dt);mine(dt);debris(dt);monsters(dt);
+  weather(dt);mine(dt);debris(dt);life(dt,light);monsters(dt);
   stream();R.render(scene,cam);
 }
 requestAnimationFrame(loop);
