@@ -46,7 +46,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="info"></div><div id="x">+</div><div id="bar"></div>
+<div id="info"></div><div id="x">+</div><div id="air" style="position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(transparent 30%,#02285caa),#1b6fc055"></div><div id="bar"></div>
 <div id="pad"><div id="knob"></div></div>
 <div id="act"><button id="brk">Hancur</button><button id="put">Pakai</button><button data-k=" ">Lompat</button><button data-k="shift">Lari</button></div>
 <div id="top"><button id="pause">Menu</button><button id="bag">Tas</button><button id="book">Resep</button><button id="view">Kamera</button><button id="full">Layar penuh</button></div>
@@ -69,15 +69,17 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 8</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 9</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),H=32,S=16,SEA=8;let DIST=3;
 const COL=[0,0x5fae3c,0x8a5a33,0x8d8d8d,0xc99a55,0x2f7d32,0x3b7dd8,0xe3d28a,0xf2f6f8];
-const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu','Meja Kerja','Ransel','Pedang','Kapak','Sekop','Daging'];
-const ICON={10:'🍌',11:'🥢',12:'⛏️',13:'💎',14:'🍵',16:'🎒',17:'🗡️',18:'🪓',19:'🥄',20:'🍖'};
+const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu','Meja Kerja','Ransel','Pedang','Kapak','Sekop','Daging','Sate','Telur','Sup'];
+const FOOD={10:3,20:3,21:7,22:2,23:10};
+const DESC={9:'bahan bangunan',11:'gagang alat',15:'untuk membuat alat',12:'menambang batu cepat',18:'menebang cepat',19:'menggali cepat',17:'pukulan lebih kuat',16:'+9 kotak tas',14:'nyawa penuh',21:'lapar +7',23:'lapar penuh'};
+const ICON={10:'🍌',11:'🥢',12:'⛏️',13:'💎',14:'🍵',16:'🎒',17:'🗡️',18:'🪓',19:'🥄',20:'🍖',21:'🍢',22:'🥚',23:'🍲'};
 const HARD=[0,.6,.5,1.8,1,.2,0,.5,.3,.8];HARD[15]=1;
 // ---------- tekstur HD buatan sendiri ----------
 const T=64,atlas=document.createElement('canvas');atlas.width=1024;atlas.height=64;
@@ -173,7 +175,31 @@ for(let i=0;i<45;i++){const x=40+Math.random()*430,y=40+Math.random()*430;for(le
 const ct=new THREE.CanvasTexture(cc);ct.wrapS=ct.wrapT=THREE.RepeatWrapping;
 const clouds=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide}));
 clouds.rotation.x=-Math.PI/2;scene.add(clouds);
+const pc=document.createElement('canvas');pc.width=32;pc.height=16;const pg=pc.getContext('2d');
+for(const ox of [0,16]){pg.fillStyle='#4f9a32';for(let x=1;x<15;x+=2){const h=4+Math.random()*(ox?5:11)|0;pg.fillRect(ox+x,16-h,1,h)}}
+pg.fillStyle='#fff';pg.fillRect(22,3,5,3);pg.fillRect(23,2,3,5);pg.fillStyle='#ffc928';pg.fillRect(23,3,3,3);pg.fillStyle='#4f9a32';pg.fillRect(24,7,1,9);
+const pt=new THREE.CanvasTexture(pc);pt.magFilter=pt.minFilter=THREE.NearestFilter;
+const gmat=new THREE.MeshLambertMaterial({map:pt,alphaTest:.5,side:THREE.DoubleSide,emissive:0x0a1a05});
+gmat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(uv.y>.5)transformed.x+=sin(wind*2.5+position.x*2.+position.z)*.09;')};
+function tufts(c){
+  const p=[],uv=[],nor=[];
+  for(let x=0;x<S;x++)for(let z=0;z<S;z++){
+    const X=c.cx*S+x,Z=c.cz*S+z,r=rnd(X*13+5,Z*17+3);if(r>.22)continue;
+    let y=H-2;while(y>0&&!c.d[x+z*S+y*S*S])y--;
+    if(c.d[x+z*S+y*S*S]!=1||c.d[x+z*S+(y+1)*S*S])continue;
+    const u=r<.03?.5:0;
+    for(const [a,b,d,e] of [[.15,.15,.85,.85],[.15,.85,.85,.15]])for(const [i,j] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+      p.push(X+(i?d:a),y+1+j*.7,Z+(i?e:b));uv.push(u+i*.5,j);nor.push(0,1,0);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
+  if(c.grass){c.grass.geometry.dispose();c.grass.geometry=g}else{c.grass=new THREE.Mesh(g,gmat);scene.add(c.grass)}
+}
 const wind={value:0};
+const sp=[];for(let i=0;i<300;i++){const a=Math.random()*7,b=Math.random()*1.5;sp.push(Math.cos(a)*Math.cos(b)*150,Math.sin(b)*150+10,Math.sin(a)*Math.cos(b)*150)}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.5,sizeAttenuation:false,fog:false}));scene.add(stars);
 mat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(uv.x>.3125&&uv.x<.375){transformed.x+=sin(wind*2.+position.x+position.y)*.07;transformed.z+=cos(wind*1.6+position.z+position.y)*.05;}')};
 const gc=document.createElement('canvas');gc.width=gc.height=128;const gg=gc.getContext('2d'),rg=gg.createRadialGradient(64,64,4,64,64,64);rg.addColorStop(0,'rgba(255,244,190,.95)');rg.addColorStop(.3,'rgba(255,200,90,.4)');rg.addColorStop(1,'rgba(255,180,60,0)');gg.fillStyle=rg;gg.fillRect(0,0,128,128);
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,fog:false,depthWrite:false}));glow.scale.set(52,52,1);sun.add(glow);
@@ -185,7 +211,7 @@ function breeze(dt){
 }
 const FACES=[[1,0,0,.8,[1,0,0,1,1,0,1,1,1,1,0,1]],[-1,0,0,.8,[0,0,0,0,1,0,0,1,1,0,0,1]],[0,1,0,1,[0,1,0,1,1,0,1,1,1,0,1,1]],[0,-1,0,.5,[0,0,0,1,0,0,1,0,1,0,0,1]],[0,0,1,.65,[0,0,1,1,0,1,1,1,1,0,1,1]],[0,0,-1,.65,[0,0,0,1,0,0,1,1,0,0,1,0]]];
 function build(c){
-  c.dirty=false;const A=[[],[],[],[]],B=[[],[],[],[]];
+  c.dirty=false;tufts(c);const A=[[],[],[],[]],B=[[],[],[],[]];
   for(let y=0;y<H;y++)for(let z=0;z<S;z++)for(let x=0;x<S;x++){
     const t=c.d[x+z*S+y*S*S];if(!t)continue;
     const X=c.cx*S+x,Z=c.cz*S+z;
@@ -225,7 +251,7 @@ function stream(){
   }
   if(best)build(best); // satu chunk per frame biar tidak macet
   for(const [k,c] of chunks)if(Math.abs(c.cx-px)>DIST+1||Math.abs(c.cz-pz)>DIST+1){
-    for(const m of [c.mesh,c.water])if(m){scene.remove(m);m.geometry.dispose()}chunks.delete(k);
+    for(const m of [c.mesh,c.water,c.grass])if(m){scene.remove(m);m.geometry.dispose()}chunks.delete(k);
   }
 }
 
@@ -336,7 +362,7 @@ function give(t,n){
 const items=[];
 function spawnDrop(t,x,y,z){
   const block=t<10||t==15;
-  const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.3),new THREE.MeshBasicMaterial(block?{map:new THREE.TextureLoader().load(icon(t).slice(4,-1))}:{color:t==13?0x3fe0c0:t==20?0xb5533c:0xf2d21b}));
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.3),new THREE.MeshBasicMaterial(block?{map:new THREE.TextureLoader().load(icon(t).slice(4,-1))}:{color:t==13?0x3fe0c0:t==20?0xb5533c:t==21?0x8a4a22:t==22?0xfff3dc:0xf2d21b}));
   m.position.set(x,y,z);scene.add(m);items.push({m,t,y,age:0});
 }
 function drops(dt){
@@ -361,7 +387,7 @@ function slot(it,cls,fn){
   return b;
 }
 function choose(i){sel=i;bar()}
-const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[15,1,{9:4}],[12,1,{3:3,11:2},1],[18,1,{9:3,11:2},1],[19,1,{9:1,11:2},1],[17,1,{3:2,11:1},1],[16,1,{5:6,11:2},1],[14,1,{13:1,10:2},1]];
+const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[15,1,{9:4}],[12,1,{3:3,11:2},1],[18,1,{9:3,11:2},1],[19,1,{9:1,11:2},1],[17,1,{3:2,11:1},1],[16,1,{5:6,11:2},1],[14,1,{13:1,10:2},1],[21,1,{20:1,11:1},1],[23,1,{20:1,22:1,10:1},1]];
 function atTable(){
   const x=Math.floor(me.x),y=Math.floor(me.y),z=Math.floor(me.z);
   for(let a=-3;a<4;a++)for(let b=-2;b<3;b++)for(let c=-3;c<4;c++)if(get(x+a,y+b,z+c)==15)return true;
@@ -386,7 +412,7 @@ function bar(){
     const meja=atTable();add('b','Resep'+(meja?' (dekat meja kerja)':' · tanda 🔨 perlu meja kerja di dekatmu'));
     for(const [out,n,cost,need] of RECIPES){
       const ok=(!need||meja)&&Object.entries(cost).every(([t,c])=>inv[t]>=c);
-      const b=add('button',(need?'🔨 ':'')+(ICON[out]||'')+NAME[out]+' ×'+n+' = '+Object.entries(cost).map(([t,c])=>c+' '+NAME[t]).join(' + '));
+      const b=add('button',(need?'🔨 ':'')+(ICON[out]||'')+NAME[out]+' ×'+n+' = '+Object.entries(cost).map(([t,c])=>c+' '+NAME[t]+' ('+(inv[t]||0)+')').join(' + ')+(DESC[out]?' — '+DESC[out]:''));
       b.style.opacity=ok?1:.45;
       b.onclick=()=>{if(!ok||!survival)return;for(const t in cost)inv[t]-=cost[t];if(!give(out,n))for(const t in cost)inv[t]+=cost[t];bar()};
     }
@@ -399,7 +425,7 @@ function goFull(){const p=document.documentElement.requestFullscreen?.();p?.then
 $('full').onclick=goFull;
 function hurt(n){if(!survival)return;hp-=n;sfx(220,.25,.4,.4);if(hp<=0){hp=food=10;me.x=me.z=8;me.y=31;me.vy=0;alert('Kamu pingsan, kembali ke titik awal.')}}
 let ticks=0;setInterval(()=>{if(!started||!survival)return;ticks++;if(ticks%6==0&&food>0)food--;if(!food)hurt(1);else if(food>7&&hp<10)hp++},5000);
-// ---------- hewan: baik, tapi membalas kalau diserang ----------
+// ---------- hewan jinak ----------
 const phase=()=>cfg.time=='1'?Math.PI/2:cfg.time=='2'?Math.PI*1.5:Date.now()/480000*2*Math.PI;
 const daylight=()=>.75+.6*Math.sin(phase());
 const animals=[];let spawnT=0;
@@ -413,7 +439,7 @@ function animal(k){
   if(k==2)box(w*.25,w*.2,w*.3,0xf29d1f,0,-w*.1,-w*.4,head);else for(const x of [-.3,.3])box(.06,.18,.06,0x8a6a3a,x*w,h*.45,0,head);
   if(!k)for(const [x,z] of [[w/2,.1],[-w/2,-.2]])box(.02,h*.5,l*.3,0x333333,x,leg+h/2,z);
   g.limbs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const q=new THREE.BoxGeometry(w*.22,leg,w*.22);q.translate(0,-leg/2,0);const m=new THREE.Mesh(q,new THREE.MeshLambertMaterial({color:k==2?0xf29d1f:0x5a4634}));m.position.set(a*w*.32,leg,b*l*.35);g.add(m);return m});
-  Object.assign(g,{life:hp0,speed:v,angry:0,bite:0,w:0,turn:0});scene.add(g);return g;
+  Object.assign(g,{kind:k,life:hp0,speed:v,angry:0,bite:0,w:0,turn:0});scene.add(g);return g;
 }
 function ground(x,z,y){while(y>0&&!solid(x,y-1,z))y--;return y}
 function monsters(dt){
@@ -427,7 +453,7 @@ function monsters(dt){
     if(d>40){scene.remove(g);animals.splice(i,1);continue}
     g.angry-=dt;g.bite-=dt;g.turn-=dt;
     let go=true;
-    if(g.angry>0){g.rotation.y=Math.atan2(p.x-me.x,p.z-me.z);go=d>1;if(d<1.4&&g.bite<0&&Math.abs(me.y-p.y)<1.5){g.bite=1.5;hurt(1)}}
+    if(g.angry>0)g.rotation.y=Math.atan2(me.x-p.x,me.z-p.z); // lari menjauh, tidak menyerang
     else{if(g.turn<0){g.turn=2+Math.random()*4;g.rotation.y=Math.random()*7;g.idle=Math.random()<.4}go=!g.idle}
     if(!go)continue;
     const v=g.speed*(g.angry>0?2:.6)*dt,x=p.x-Math.sin(g.rotation.y)*v,z=p.z-Math.cos(g.rotation.y)*v,X=Math.floor(x),Z=Math.floor(z),y=ground(X,Z,Math.floor(p.y)+1);
@@ -439,8 +465,9 @@ function strike(){
   for(let i=0;i<animals.length;i++){
     const g=animals[i],dx=g.position.x-me.x,dz=g.position.z-me.z,d=Math.hypot(dx,dz);
     if(d<3&&me.q<.3&&Math.abs(g.position.y-me.y)<2&&(dx*fx+dz*fz)/(d||1)>.85){
-      sfx(300,.2,.4,.6);g.life-=pick==17?3:1;g.angry=10;
-      if(g.life<=0){const q=g.position;spawnDrop(20,q.x,q.y+.5,q.z);scene.remove(g);animals.splice(i,1)}
+      sfx(300,.2,.4,.6);g.life-=pick==17?3:1;g.angry=5;
+      const red=c=>g.traverse(o=>{if(o.material)o.material.emissive.setHex(c)});red(0xcc0000);setTimeout(red,250,0);
+      if(g.life<=0){const q=g.position;const jatuh=g.kind==0?[20,20]:g.kind==1?[20]:[22,20];jatuh.forEach((t,n)=>spawnDrop(t,q.x+n*.4,q.y+.5,q.z));scene.remove(g);animals.splice(i,1)}
       return true;
     }
   }
@@ -497,9 +524,9 @@ function mine(dt){
 }
 function use(){
   if(!started)return;
-  if(pick==10){if((!survival||inv[10]>0)&&food<10){food=Math.min(10,food+3);if(survival)give(10,-1)}return}
+  const sasar=target();if(sasar&&get(...sasar.c)==15&&pick!=15){panel='resep';bar();return}
+  if(FOOD[pick]){if(inv[pick]>0&&food<10){food=Math.min(10,food+FOOD[pick]);sfx(500,.2,.5);give(pick,-1)}return}
   if(pick==14){if(inv[14]>0&&hp<10){hp=10;give(14,-1)}return}
-  if(pick==20){if(inv[20]>0&&food<10){food=Math.min(10,food+4);give(20,-1)}return}
   if(!pick||pick>9&&pick!=15||pick==6||survival&&!(inv[pick]>0))return;
   const a=target();if(!a||!a.prev)return;const [x,y,z]=a.prev;
   if(Math.abs(x+.5-me.x)<.8&&Math.abs(z+.5-me.z)<.8&&y+1>me.y&&y<me.y+1.6)return;
@@ -562,7 +589,14 @@ function loop(now){
   sun.position.set(me.x+Math.cos(ph)*120,up*120,me.z+40);moon.position.set(me.x-Math.cos(ph)*120,-up*120,me.z-40);
   clouds.position.set(me.x,48,me.z);clouds.material.color.setScalar(light);
   ct.offset.set(me.x/400+Date.now()/900000%1,-me.z/400);
-  scene.background.set(0x7ec4f5).multiplyScalar(light);scene.fog.color.copy(scene.background);
+  scene.background.set(0x7ec4f5).multiplyScalar(light);if(up<.35&&up>-.3&&cfg.time=='0')scene.background.lerp(new THREE.Color(0xff8c4a),(1-Math.abs(up)/.35)*.55);
+  stars.position.set(me.x,me.y,me.z);stars.visible=up<-.15;
+  const under=get(Math.floor(me.x),Math.floor(me.y+1.45),Math.floor(me.z))==6;
+  if(under&&$('air').style.display=='none')sfx(400,.3,.7);
+  $('air').style.display=under?'block':'none';
+  if(under)scene.background.set(0x1a5f9e).multiplyScalar(light);
+  scene.fog.near=under?1:24;scene.fog.far=under?14:DIST*S;
+  scene.fog.color.copy(scene.background);
   drops(dt);treesFall(dt);breeze(dt);
   if(me.ground&&(f||s)){steps+=dt*(keys.shift?11:8);if(steps>3){steps=0;const bawah=get(Math.floor(me.x),Math.floor(me.y-.1),Math.floor(me.z));sfx(material(bawah),.08,.3)}}
   mine(dt);monsters(dt);
