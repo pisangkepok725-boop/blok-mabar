@@ -55,7 +55,12 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <h2 class="wide">Nusantara Blok</h2>
   <button class="ingame wide" id="resume">Lanjutkan</button>
   <select id="mode" class="pre"><option value="s">Survival</option><option value="k">Kreatif</option></select>
-  <button class="pre" id="host">Buat dunia</button>
+  <input class="pre" id="seed" placeholder="Seed (boleh kosong)" maxlength="20">
+  <select class="pre" id="type"><option value="n">Dunia normal</option><option value="f">Dunia datar</option><option value="g">Pegunungan</option></select>
+  <select id="time"><option value="0">Siang &amp; malam</option><option value="1">Selalu siang</option><option value="2">Selalu malam</option></select>
+  <select id="diff"><option value="1">Ada Buto Ijo</option><option value="0">Damai</option></select>
+  <button class="pre" id="new">Game baru</button>
+  <button class="pre" id="host">Lanjutkan dunia</button>
   <input class="pre" id="code" placeholder="Kode dunia teman" maxlength="6">
   <button class="pre" id="join">Gabung</button>
   <button id="help">Cara main</button>
@@ -63,7 +68,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 5</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 6</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -94,6 +99,7 @@ const icon=t=>{if(!t||t>9&&t!=15)return'none';const c=document.createElement('ca
 let survival=true,hp=10,food=10,inv={10:3},view=0,mining=false,prog=0,walk=0;
 try{const v=JSON.parse(localStorage.getItem('blokinv'));if(v)inv=v}catch(e){}
 let seed=0,edits={},pick=4,started=false,isHost=false,peer=null,hostConn=null,code='';
+let cfg={type:'n',time:'0',diff:'1',name:''};
 const guests=new Map(),others=new Map(),chunks=new Map();
 
 // ---------- dunia tak berbatas ----------
@@ -107,8 +113,8 @@ function gen(cx,cz){
   const d=new Uint8Array(S*S*H),set=(x,y,z,t)=>d[x+z*S+y*S*S]=t;
   for(let x=0;x<S;x++)for(let z=0;z<S;z++){
     const X=cx*S+x,Z=cz*S+z;
-    const h=Math.floor(3+noise(X/48,Z/48)*14+noise(X/12,Z/12)*4);
-    const dry=noise(X/90+99,Z/90)>.62,top=h<=SEA||dry?7:h>15?8:1;
+    const h=cfg.type=="f"?10:Math.min(25,Math.floor(3+noise(X/48,Z/48)*(cfg.type=="g"?24:14)+noise(X/12,Z/12)*4));
+    const dry=cfg.type!="f"&&noise(X/90+99,Z/90)>.62,top=h<=SEA||dry?7:h>15?8:1;
     for(let y=0;y<=h;y++)set(x,y,z,y==h?top:y>h-3?(top==7?7:2):3);
     for(let y=h+1;y<=SEA;y++)set(x,y,z,6);
     if(top==1&&x>1&&x<14&&z>1&&z<14&&rnd(X*7,Z*7)>.985){
@@ -142,7 +148,7 @@ function setBlock(x,y,z,t){
     if(!a&&!b)c.d[x-cx*S+(z-cz*S)*S+y*S*S]=t;
     c.dirty=true;
   }
-  if(isHost)try{localStorage.setItem('blokworld',JSON.stringify({seed,edits}))}catch(e){}
+  if(isHost)try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}
   return true;
 }
 
@@ -217,7 +223,7 @@ const me={x:8,y:31,z:8,vy:0,r:0,q:-.3,ground:false};
 const send=(c,m)=>{if(c&&c.open)c.send(m)};
 const broadcast=(m,skip)=>{for(const c of guests.keys())if(c!==skip)send(c,m)};
 function start(){survival=$('mode').value=='s';started=true;goFull();choose(0);$('menu').style.display='none'}
-function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+(survival&&daylight()<.45?' · Malam: awas Buto Ijo!':'')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
+function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+(survival&&cfg.diff=='1'&&daylight()<.45?' · Malam: awas Buto Ijo!':'')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
 function human(shirt){
   const g=new THREE.Group();
   const part=(w,h,d,c,x,y,py)=>{const q=new THREE.BoxGeometry(w,h,d);q.translate(0,py,0);
@@ -239,8 +245,13 @@ function avatar(id,p){
 }
 function drop(id){const m=others.get(id);if(m){scene.remove(m);others.delete(id)}}
 const PREFIX='blokmabar-pisang-';
-$('host').onclick=()=>{
-  try{const s=JSON.parse(localStorage.getItem('blokworld'));seed=s.seed;edits=s.edits}catch(e){seed=Date.now()|0;edits={}}
+function openWorld(fresh){
+  if(!fresh)try{const s=JSON.parse(localStorage.getItem('blokworld'));seed=s.seed;edits=s.edits;Object.assign(cfg,s.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff}catch(e){fresh=true}
+  if(fresh){
+    const t=$('seed').value.trim().toUpperCase();cfg={type:$('type').value,time:$('time').value,diff:$('diff').value,name:t||String(Date.now()%1000000)};
+    seed=0;for(const ch of cfg.name)seed=Math.imul(seed,31)+ch.charCodeAt(0)|0;
+    edits={};inv={10:3};order=[];try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}
+  }
   isHost=true;start();
   if(!window.Peer)return;
   code=Math.random().toString(36).slice(2,8).toUpperCase();
@@ -249,7 +260,7 @@ $('host').onclick=()=>{
   peer.on('connection',c=>{
     c.on('open',()=>{
       if(guests.size>=2){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
-      guests.set(c,c.peer);c.send({k:'init',seed,edits});
+      guests.set(c,c.peer);c.send({k:'init',seed,edits,cfg});
     });
     c.on('data',m=>{
       if(!guests.has(c)||!m)return;
@@ -258,7 +269,10 @@ $('host').onclick=()=>{
     });
     c.on('close',()=>{if(guests.delete(c)){drop(c.peer);broadcast({k:'left',id:c.peer})}});
   });
-};
+}
+$('host').onclick=()=>openWorld(false);
+$('new').onclick=()=>{let ada;try{ada=localStorage.getItem('blokworld')}catch(e){}if(!ada||confirm('Dunia lama akan diganti. Lanjut?'))openWorld(true)};
+for(const i of ['time','diff'])$(i).onchange=()=>{cfg[i]=$(i).value;if(isHost&&started){try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}broadcast({k:'cfg',cfg})}};
 $('join').onclick=()=>{
   goFull();
   const k=$('code').value.trim().toUpperCase(),say=t=>$('msg').textContent=t;
@@ -272,7 +286,8 @@ $('join').onclick=()=>{
     hostConn=peer.connect(PREFIX+k,{reliable:true});
     hostConn.on('data',m=>{
       if(m.k=='full')say('Dunia penuh (maksimal 3 pemain).');
-      if(m.k=='init'){seed=m.seed;edits=m.edits;code=k;start()}
+      if(m.k=='init'){seed=m.seed;edits=m.edits;Object.assign(cfg,m.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff;$('time').disabled=$('diff').disabled=true;code=k;start()}
+      if(m.k=='cfg'){Object.assign(cfg,m.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff}
       if(m.k=='set')setBlock(m.x,m.y,m.z,m.t);
       if(m.k=='pos')avatar(m.id,m);
       if(m.k=='left')drop(m.id);
@@ -375,10 +390,11 @@ function hurt(n){if(!survival)return;hp-=n;if(hp<=0){hp=food=10;me.x=me.z=8;me.y
 let ticks=0;setInterval(()=>{if(!started||!survival)return;ticks++;if(ticks%6==0&&food>0)food--;if(!food)hurt(1);else if(food>7&&hp<10)hp++},5000);
 // ---------- Buto Ijo: muncul malam hari ----------
 const butos=[];let spawnT=0,bite=0;
-const daylight=()=>.75+.6*Math.sin(Date.now()/480000*2*Math.PI);
+const phase=()=>cfg.time=='1'?Math.PI/2:cfg.time=='2'?Math.PI*1.5:Date.now()/480000*2*Math.PI;
+const daylight=()=>.75+.6*Math.sin(phase());
 function removeButo(i){scene.remove(butos[i]);butos.splice(i,1)}
 function monsters(dt){
-  const night=survival&&daylight()<.45;
+  const night=survival&&cfg.diff=='1'&&daylight()<.45;
   if(!night){while(butos.length)removeButo(0);return}
   if((spawnT-=dt)<0&&butos.length<3){
     spawnT=8;const a=Math.random()*7,x=me.x+Math.sin(a)*14,z=me.z+Math.cos(a)*14;
@@ -453,7 +469,7 @@ cv.onpointerdown=e=>{if(e.button==2)return use();drag={p:e.pointerId,x:e.clientX
 cv.onpointermove=e=>{if(!drag||drag.p!=e.pointerId)return;const [mx,my]=local(e.clientX-drag.x,e.clientY-drag.y);me.r-=mx*.006;me.q=Math.max(-1.5,Math.min(1.5,me.q-my*.006));drag.x=e.clientX;drag.y=e.clientY};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 
-$('pause').onclick=()=>{mining=false;$('menu').classList.add('in');$('menu').style.display='';$('msg').textContent=code?'Kode dunia: '+code:''};
+$('pause').onclick=()=>{mining=false;$('menu').classList.add('in');$('menu').style.display='';$('msg').textContent='Seed: '+(cfg.name||'-')+(code?' · Kode mabar: '+code:'')};
 $('resume').onclick=()=>{$('menu').style.display='none';goFull()};
 $('quit').onclick=()=>location.reload();
 $('help').onclick=()=>$('msg').textContent='Joystick: jalan. Geser layar: melihat. Tahan Hancur: tambang atau pukul Buto. Pakai: pasang blok atau makan. Tas: inventori. Resep: crafting (🔨 harus dekat Meja Kerja).';
@@ -476,7 +492,7 @@ function loop(now){
   cam.position.set(me.x,me.y+1.45,me.z);cam.rotation.set(me.q,me.r,0);
   if(view)cam.translateZ(4);
   walk=f||s?walk+dt*9:0;self.visible=!!view;self.position.set(me.x,me.y,me.z);self.rotation.y=me.r;swing(self,walk);
-  const ph=Date.now()/480000*2*Math.PI,up=Math.sin(ph),light=Math.max(.3,Math.min(1,daylight()));
+  const ph=phase(),up=Math.sin(ph),light=Math.max(.3,Math.min(1,daylight()));
   hemi.intensity=.75*light;sunL.intensity=Math.max(0,up)*.6;sunL.position.set(Math.cos(ph),up,.35);
   sunL.color.setHex(up<.3?0xffa860:0xfff0c8);
   sun.position.set(me.x+Math.cos(ph)*120,up*120,me.z+40);moon.position.set(me.x-Math.cos(ph)*120,-up*120,me.z-40);
