@@ -76,7 +76,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 17</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 18</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -219,6 +219,7 @@ const turned=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').match
 const local=(x,y)=>turned()?[y,-x]:[x,y];
 function size(){const w=$('c').clientWidth,h=$('c').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
+const wind={value:0};
 const map=new THREE.CanvasTexture(atlas);map.magFilter=THREE.NearestFilter;map.minFilter=THREE.NearestMipmapLinearFilter;map.anisotropy=4;
 const mat=new THREE.MeshLambertMaterial({vertexColors:true,map,alphaTest:.5});
 const wmat=new THREE.MeshLambertMaterial({vertexColors:true,map,transparent:true,opacity:.65,depthWrite:false});
@@ -271,7 +272,6 @@ function tufts(c){
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.computeBoundingSphere();
   if(c.grass){c.grass.geometry.dispose();c.grass.geometry=g}else{c.grass=new THREE.Mesh(g,gmat);scene.add(c.grass)}
 }
-const wind={value:0};
 const sp=[];for(let i=0;i<300;i++){const a=Math.random()*7,b=Math.random()*1.5;sp.push(Math.cos(a)*Math.cos(b)*150,Math.sin(b)*150+10,Math.sin(a)*Math.cos(b)*150)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
 const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:1.5,sizeAttenuation:false,fog:false}));scene.add(stars);
