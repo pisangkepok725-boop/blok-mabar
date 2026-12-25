@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Blok Mabar Open World</title>
+<title>Nusantara Blok Open World</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -30,7 +30,12 @@ input{box-sizing:border-box;text-align:center;text-transform:uppercase}
 #bar button{min-width:52px;height:52px;background-size:cover;image-rendering:pixelated;touch-action:pan-x;font-weight:bold}
 #top,#craft{position:fixed;right:8px;top:8px;display:flex;gap:5px}
 #craft{top:64px;flex-direction:column;background:#000c;padding:8px;border-radius:8px;display:none;z-index:4}
-@media(orientation:portrait){#bar{max-width:96%;bottom:170px}}
+@media(orientation:portrait) and (pointer:coarse){html{position:fixed;inset:0;overflow:hidden}
+body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
+#menu{display:grid;grid-template-columns:repeat(2,220px);gap:8px;justify-content:center;align-content:safe center;overflow:auto;padding:10px;touch-action:pan-x pan-y}
+#menu>*{width:auto;margin:0;min-height:40px;height:auto}
+#menu .wide{grid-column:1/-1;text-align:center}
+#menu:not(.in) .ingame,#menu.in .pre{display:none}
 </style>
 </head>
 <body>
@@ -38,22 +43,28 @@ input{box-sizing:border-box;text-align:center;text-transform:uppercase}
 <div id="info"></div><div id="x">+</div><div id="bar"></div>
 <div id="pad"><div id="knob"></div></div>
 <div id="act"><button id="brk">Hancur</button><button id="put">Pakai</button><button data-k=" ">Lompat</button><button data-k="shift">Lari</button></div>
-<div id="top"><button id="bag">Buat</button><button id="view">Kamera</button><button id="full">Layar penuh</button></div>
+<div id="top"><button id="pause">Menu</button><button id="bag">Buat</button><button id="view">Kamera</button><button id="full">Layar penuh</button></div>
 <div id="craft"></div>
 <div id="menu">
-  <h1>Blok Mabar</h1>
-  <select id="mode" style="height:44px"><option value="s">Survival</option><option value="k">Kreatif</option></select>
-  <button id="host">Buat dunia</button>
-  <input id="code" placeholder="Kode dunia teman" maxlength="6">
-  <button id="join">Gabung</button>
-  <p id="msg"></p>
+  <h2 class="wide">Nusantara Blok</h2>
+  <button class="ingame wide" id="resume">Lanjutkan</button>
+  <select id="mode" class="pre"><option value="s">Survival</option><option value="k">Kreatif</option></select>
+  <button class="pre" id="host">Buat dunia</button>
+  <input class="pre" id="code" placeholder="Kode dunia teman" maxlength="6">
+  <button class="pre" id="join">Gabung</button>
+  <button id="help">Cara main</button>
+  <button id="gfx">Grafik: HD</button>
+  <button class="pre" id="reset">Hapus dunia</button>
+  <button class="ingame" id="quit">Keluar ke menu awal</button>
+  <p class="wide" id="msg"></p>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 4</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=i=>document.getElementById(i),H=32,S=16,SEA=8,DIST=4;
+const $=i=>document.getElementById(i),H=32,S=16,SEA=8;let DIST=4;
 const COL=[0,0x5fae3c,0x8a5a33,0x8d8d8d,0xc99a55,0x2f7d32,0x3b7dd8,0xe3d28a,0xf2f6f8];
-const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung'];
+const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu'];
 const HARD=[0,.6,.5,1.8,1,.2,0,.5,.3,.8];
 // ---------- tekstur HD buatan sendiri ----------
 const T=64,atlas=document.createElement('canvas');atlas.width=1024;atlas.height=64;
@@ -131,7 +142,9 @@ const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fd0f0);scene.fog=new THREE.Fog(0x8fd0f0,24,DIST*S);
 const cam=new THREE.PerspectiveCamera(75,1,.1,80);cam.rotation.order='YXZ';
-function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+const turned=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
+const local=(x,y)=>turned()?[y,-x]:[x,y];
+function size(){const w=$('c').clientWidth,h=$('c').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const map=new THREE.CanvasTexture(atlas);map.magFilter=THREE.NearestFilter;map.anisotropy=4;
 const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map});
@@ -184,7 +197,7 @@ const me={x:8,y:31,z:8,vy:0,r:0,q:-.3,ground:false};
 const send=(c,m)=>{if(c&&c.open)c.send(m)};
 const broadcast=(m,skip)=>{for(const c of guests.keys())if(c!==skip)send(c,m)};
 function start(){survival=$('mode').value=='s';started=true;goFull();choose(survival?10:1);$('menu').style.display='none'}
-function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
+function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+(survival&&daylight()<.45?' · Malam: awas Buto Ijo!':'')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
 function human(shirt){
   const g=new THREE.Group();
   const part=(w,h,d,c,x,y,py)=>{const q=new THREE.BoxGeometry(w,h,d);q.translate(0,py,0);
@@ -227,6 +240,7 @@ $('host').onclick=()=>{
   });
 };
 $('join').onclick=()=>{
+  goFull();
   const k=$('code').value.trim().toUpperCase(),say=t=>$('msg').textContent=t;
   if(!k)return say('Isi kode dunia dulu.');
   if(!window.Peer)return say('Gagal memuat mabar. Cek internet lalu muat ulang.');
@@ -267,6 +281,43 @@ function target(){
 }
 function change([x,y,z],t){if(setBlock(x,y,z,t)){const m={k:'set',x,y,z,t};if(isHost)broadcast(m);else send(hostConn,m);return true}}
 function give(t,n){inv[t]=(inv[t]||0)+n;bar()}
+// ---------- Buto Ijo: muncul malam hari ----------
+const butos=[];let spawnT=0,bite=0;
+const daylight=()=>.75+.6*Math.sin(Date.now()/480000*2*Math.PI);
+function removeButo(i){scene.remove(butos[i]);butos.splice(i,1)}
+function monsters(dt){
+  const night=survival&&daylight()<.45;
+  if(!night){while(butos.length)removeButo(0);return}
+  if((spawnT-=dt)<0&&butos.length<3){
+    spawnT=8;const a=Math.random()*7,x=me.x+Math.sin(a)*14,z=me.z+Math.cos(a)*14;
+    const g=human(0x8b1e1e);g.scale.setScalar(1.3);g.life=3;g.w=0;
+    g.traverse(o=>{if(Array.isArray(o.material))for(const m of o.material)if(m.color.r>m.color.b*1.5&&m.color.g>m.color.r*.5)m.color.setRGB(.25,.55,.2)});
+    let y=H-1;while(y>0&&!solid(Math.floor(x),y-1,Math.floor(z)))y--;
+    g.position.set(x,y,z);butos.push(g);
+  }
+  bite-=dt;
+  for(const b of butos){
+    const p=b.position,dx=me.x-p.x,dz=me.z-p.z,d=Math.hypot(dx,dz);
+    b.rotation.y=Math.atan2(-dx,-dz);
+    if(d>1){
+      const x=p.x+dx/d*2*dt,z=p.z+dz/d*2*dt,X=Math.floor(x),Z=Math.floor(z);
+      let y=Math.floor(p.y)+1;while(y>0&&!solid(X,y-1,Z))y--;
+      if(y-p.y<=1.1&&!solid(X,y,Z)&&!solid(X,y+1,Z)){p.set(x,y,z);swing(b,b.w+=dt*7)} // tembok 2 blok menahan buto
+    }
+    if(d<1.3&&Math.abs(me.y-p.y)<1.5&&bite<0){bite=1.2;hurt(1)}
+  }
+}
+function strike(){
+  const fx=-Math.sin(me.r),fz=-Math.cos(me.r);
+  for(let i=0;i<butos.length;i++){
+    const b=butos[i],dx=b.position.x-me.x,dz=b.position.z-me.z,d=Math.hypot(dx,dz);
+    if(d<3.5&&Math.abs(b.position.y-me.y)<2&&(dx*fx+dz*fz)/(d||1)>.8){
+      b.life-=inv[12]?2:1;b.position.x+=dx/(d||1)*.8;b.position.z+=dz/(d||1)*.8;
+      if(b.life<=0){removeButo(i);give(13,1)}
+      return true;
+    }
+  }
+}
 function mine(dt){
   const a=mining&&started&&target();if(!a){prog=0;$('x').textContent='+';return}
   const k=a.c.join();if(k!=mine.k){mine.k=k;prog=0}
@@ -277,6 +328,7 @@ function mine(dt){
 function use(){
   if(!started)return;
   if(pick==10){if((!survival||inv[10]>0)&&food<10){food=Math.min(10,food+3);if(survival)give(10,-1)}return}
+  if(pick==14){if(inv[14]>0&&hp<10){hp=10;give(14,-1)}return}
   if(pick>9||pick==6||survival&&!(inv[pick]>0))return;
   const a=target();if(!a||!a.prev)return;const [x,y,z]=a.prev;
   if(Math.abs(x+.5-me.x)<.8&&Math.abs(z+.5-me.z)<.8&&y+1>me.y&&y<me.y+1.6)return;
@@ -289,7 +341,7 @@ function bar(){
   $('bar').textContent='';
   for(const t of list){const b=document.createElement('button');b.textContent=(t>9?NAME[t]+' ':'')+(survival?inv[t]:'');b.title=NAME[t];b.style.backgroundImage=icon(t);b.className=t==pick?'on':'';b.onclick=()=>choose(t);$('bar').appendChild(b)}
 }
-const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[12,1,{3:3,11:2}]];
+const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[12,1,{3:3,11:2}],[14,1,{13:1,10:2}]];
 for(const [out,n,cost] of RECIPES){
   const b=document.createElement('button');b.textContent=NAME[out]+' ×'+n+' ← '+Object.entries(cost).map(([t,c])=>c+' '+NAME[t]).join(' + ');
   b.onclick=()=>{if(Object.entries(cost).every(([t,c])=>inv[t]>=c)){for(const t in cost)inv[t]-=cost[t];give(out,n)}};$('craft').appendChild(b);
@@ -304,7 +356,7 @@ const keys={};
 addEventListener('keydown',e=>{
   if(!started)return;
   const k=e.key.toLowerCase();keys[k]=true;
-  if(k=='q')mining=true;if(k=='e')use();if(k=='v')view^=1;
+  if(k=='q'&&!e.repeat&&!strike())mining=true;if(k=='e')use();if(k=='v')view^=1;
   if(k>='1'&&k<='9'){const b=$('bar').children[k-1];if(b)b.click()}
   if(k==' ')e.preventDefault();
 });
@@ -314,19 +366,25 @@ for(const b of document.querySelectorAll('[data-k]')){
   b.onpointerdown=()=>keys[b.dataset.k]=true;
   b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false;
 }
-$('brk').onpointerdown=()=>mining=true;$('brk').onpointerup=$('brk').onpointerleave=$('brk').onpointercancel=()=>mining=false;
+$('brk').onpointerdown=()=>{if(!strike())mining=true};$('brk').onpointerup=$('brk').onpointerleave=$('brk').onpointercancel=()=>mining=false;
 $('put').onpointerdown=use;
 const joy={x:0,y:0},pad=$('pad');
-function stick(e){const r=pad.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;const l=Math.max(1,Math.hypot(x,y));joy.x=x/l;joy.y=y/l;$('knob').style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
+function stick(e){const r=pad.getBoundingClientRect();let [x,y]=local(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);x/=45;y/=45;const l=Math.max(1,Math.hypot(x,y));joy.x=x/l;joy.y=y/l;$('knob').style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)};
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)};
 pad.onpointerup=pad.onpointercancel=()=>{joy.x=joy.y=0;$('knob').style.transform=''};
 let drag=null;const cv=$('c');
 cv.oncontextmenu=e=>e.preventDefault();
 cv.onpointerdown=e=>{if(e.button==2)return use();drag={p:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(!drag||drag.p!=e.pointerId)return;me.r-=(e.clientX-drag.x)*.006;me.q=Math.max(-1.5,Math.min(1.5,me.q-(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointermove=e=>{if(!drag||drag.p!=e.pointerId)return;const [mx,my]=local(e.clientX-drag.x,e.clientY-drag.y);me.r-=mx*.006;me.q=Math.max(-1.5,Math.min(1.5,me.q-my*.006));drag.x=e.clientX;drag.y=e.clientY};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 
+$('pause').onclick=()=>{mining=false;$('menu').classList.add('in');$('menu').style.display='';$('msg').textContent=code?'Kode dunia: '+code:''};
+$('resume').onclick=()=>{$('menu').style.display='none';goFull()};
+$('quit').onclick=()=>location.reload();
+$('help').onclick=()=>$('msg').textContent='Joystick: jalan. Geser layar: melihat. Tahan Hancur: tambang atau pukul Buto. Pakai: pasang blok atau makan. Buat: crafting.';
+$('gfx').onclick=()=>{const hd=DIST==3;DIST=hd?4:3;scene.fog.far=DIST*S;R.setPixelRatio(hd?Math.min(devicePixelRatio,1.5):.8);size();$('gfx').textContent='Grafik: '+(hd?'HD':'Ringan')};
+$('reset').onclick=()=>{if(confirm('Hapus dunia dan isi tas yang tersimpan?'))try{localStorage.removeItem('blokworld');localStorage.removeItem('blokinv');location.reload()}catch(e){}};
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
@@ -346,7 +404,7 @@ function loop(now){
   walk=f||s?walk+dt*9:0;self.visible=!!view;self.position.set(me.x,me.y,me.z);self.rotation.y=me.r;swing(self,walk);
   const light=Math.max(.3,Math.min(1,.75+.6*Math.sin(Date.now()/480000*2*Math.PI))); // siang-malam
   mat.color.setScalar(light);wmat.color.setScalar(light);scene.background.set(0x8fd0f0).multiplyScalar(light);scene.fog.color.copy(scene.background);
-  mine(dt);
+  mine(dt);monsters(dt);
   stream();R.render(scene,cam);
 }
 requestAnimationFrame(loop);
