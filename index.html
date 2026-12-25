@@ -69,7 +69,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 11</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 12</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -108,6 +108,7 @@ let survival=true,hp=10,food=10,inv={10:3},view=0,mining=false,prog=0,walk=0;
 try{const v=JSON.parse(localStorage.getItem('blokinv'));if(v)inv=v}catch(e){}
 let seed=0,edits={},pick=4,started=false,isHost=false,peer=null,hostConn=null,code='';
 let cfg={type:'n',time:'0',diff:'1',name:''};
+let batch=false;
 const guests=new Map(),others=new Map(),chunks=new Map();
 
 // ---------- dunia tak berbatas ----------
@@ -117,30 +118,42 @@ function noise(x,z){
   const L=(p,q,w)=>p+(q-p)*w;
   return L(L(rnd(a,b),rnd(a+1,b),s),L(rnd(a,b+1),rnd(a+1,b+1),s),t);
 }
+function column(X,Z){
+  const flat=cfg.type=="f";
+  const h=flat?10:Math.min(20,Math.floor(3+noise(X/48,Z/48)*(cfg.type=="g"?22:14)+noise(X/12,Z/12)*4));
+  const hot=noise(X/80+40,Z/80),wet=noise(X/70,Z/70+90);
+  const bio=flat?(wet>.55?'hutan':'padang'):h<=SEA+1?'pantai':hot>.64?'gurun':hot<.33?'salju':wet>.66?'sakura':wet>.45?'hutan':'padang';
+  return{h,bio};
+}
 function gen(cx,cz){
-  const d=new Uint8Array(S*S*H),set=(x,y,z,t,keep)=>{if(x<0||z<0||x>=S||z>=S||y<0||y>=H)return;const i=x+z*S+y*S*S;if(!keep||!d[i])d[i]=t};
-  const trees=[];
-  for(let x=0;x<S;x++)for(let z=0;z<S;z++){
-    const X=cx*S+x,Z=cz*S+z,flat=cfg.type=="f";
-    const h=flat?10:Math.min(22,Math.floor(3+noise(X/48,Z/48)*(cfg.type=="g"?24:14)+noise(X/12,Z/12)*4));
-    const hot=noise(X/80+40,Z/80),wet=noise(X/70,Z/70+90);
-    const bio=flat?(wet>.55?'hutan':'padang'):h<=SEA+1?'pantai':hot>.64?'gurun':hot<.33?'salju':wet>.66?'sakura':wet>.45?'hutan':'padang';
-    const top=bio=='pantai'||bio=='gurun'?7:bio=='salju'?8:1;
-    for(let y=0;y<=h;y++)set(x,y,z,y==h?top:y>h-4?(top==7?7:2):y>2&&y%6==0?2:3); // lapisan tanah dan batu
-    for(let y=h+1;y<=SEA;y++)set(x,y,z,6);
-    const chance={hutan:.035,sakura:.025,salju:.02,padang:.005,gurun:.012,pantai:.012}[bio];
-    if(x>2&&x<13&&z>2&&z<13&&h>=SEA&&rnd(X*7,Z*7)<chance)trees.push([x,h+1,z,bio,rnd(X,Z*3)]);
+  const d=new Uint8Array(S*S*H),ox=cx*S,oz=cz*S;
+  const set=(X,y,Z,t,keep)=>{const x=X-ox,z=Z-oz;if(x<0||z<0||x>=S||z>=S||y<0||y>=H)return;const i=x+z*S+y*S*S;if(!keep||!d[i])d[i]=t};
+  for(let X=ox;X<ox+S;X++)for(let Z=oz;Z<oz+S;Z++){
+    const {h,bio}=column(X,Z),top=bio=='pantai'||bio=='gurun'?7:bio=='salju'?8:1;
+    for(let y=0;y<=h;y++)set(X,y,Z,y==h?top:y>h-4?(top==7?7:2):y>2&&y%6==0?2:3);
+    for(let y=h+1;y<=SEA;y++)set(X,y,Z,6);
   }
-  const blob=(x,y,z,r,t)=>{for(let a=-r;a<=r;a++)for(let b=-1;b<=1;b++)for(let c=-r;c<=r;c++)if(a*a+b*b*2+c*c<=r*r+1)set(x+a,y+b,z+c,t,1)};
-  const DIR=[[1,0],[-1,0],[0,1],[0,-1]];
-  for(const [x,y,z,bio,r] of trees){
-    const trunk=(n,t)=>{for(let i=0;i<n;i++)set(x,y+i,z,t)},roots=t=>DIR.forEach(([a,b],i)=>{if((r*97>>i)&1||i<2)set(x+a,y,z+b,t,1)});
-    if(bio=='gurun'){trunk(3,27);set(x+1,y+1,z,27);set(x+1,y+2,z,27)}
-    else if(bio=='pantai'){trunk(5,4);set(x+1,y+5,z,4);for(const [a,b] of DIR)for(let i=1;i<4;i++)set(x+1+a*i,y+6-(i>2),z+b*i,5,1);set(x+1,y+6,z,5)}
-    else if(bio=='salju'){trunk(7,4);roots(4);for(let i=2;i<9;i++){const w=i>7?0:(i%2?1:3-(i>5));for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)if(Math.abs(a)+Math.abs(b)<=w)set(x+a,y+i,z+b,25,1)}}
-    else if(bio=='sakura'){trunk(4,4);roots(4);for(const [a,b] of DIR.slice(0,2)){set(x+a,y+3,z+b,4);set(x+a*2,y+4,z+b*2,4);blob(x+a*2,y+5,z+b*2,2,26)}blob(x,y+5,z,2,26)}
-    else if(r<.35){trunk(6,24);blob(x,y+6,z,2,5);set(x,y+8,z,5,1)}
-    else{trunk(6,4);roots(4);for(const [a,b] of DIR){const u=y+3+((a+b+4)%2);set(x+a,u,z+b,4);set(x+a*2,u+1,z+b*2,4);blob(x+a*2,u+2,z+b*2,1,5)}blob(x,y+7,z,3,5)}
+  // cabang: garis balok dari batang ke luar
+  const limb=(x,y,z,ex,ey,ez,t)=>{const n=Math.max(Math.abs(ex-x),Math.abs(ey-y),Math.abs(ez-z));for(let i=0;i<=n;i++)set(Math.round(x+(ex-x)*i/n),Math.round(y+(ey-y)*i/n),Math.round(z+(ez-z)*i/n),t)};
+  const clump=(x,y,z,r,t)=>{for(let a=-r;a<=r;a++)for(let b=-2;b<=2;b++)for(let c=-r;c<=r;c++){const q=(a*a+c*c)/(r*r)+b*b/4.5;if(q<1||q<1.35&&rnd(x+a*31+b,z+c*17+y)<.4)set(x+a,y+b,z+c,t,1)}};
+  const ARM=[[1,0,0],[-1,0,1],[0,1,1],[0,-1,0]]; // arah x, arah z, sisi batang
+  const G=8;
+  for(let gx=Math.floor((ox-8)/G);gx<=Math.floor((ox+S+8)/G);gx++)for(let gz=Math.floor((oz-8)/G);gz<=Math.floor((oz+S+8)/G);gz++){
+    const x=gx*G+(rnd(gx*3+1,gz*5+2)*4|0),z=gz*G+(rnd(gx*7+3,gz*11+4)*4|0),{h,bio}=column(x,z),r=rnd(x,z*3);
+    if(h<=SEA||rnd(x*7,z*7)>{hutan:.75,sakura:.6,salju:.5,padang:.14,gurun:.2,pantai:.3}[bio])continue;
+    const y=h+1,trunk=(n,t)=>{for(let i=0;i<n;i++)set(x,y+i,z,t)};
+    const roots=()=>{for(const [a,b] of [[-1,0],[2,0],[-1,1],[2,1],[0,-1],[1,-1],[0,2],[1,2]]){const v=rnd(x+a*13,z+b*29);if(v<.7){set(x+a,y,z+b,4);set(x+a,y-1,z+b,4);if(v<.3)set(x+a+Math.sign(a-.5)*(a<0||a>1),y,z+b+Math.sign(b-.5)*(b<0||b>1),4)}}};
+    const thick=(n,t)=>{for(let i=-1;i<n;i++)for(const a of [0,1])for(const b of [0,1])set(x+a,y+i,z+b,t)};
+    if(bio=='gurun'){trunk(3+(r*2|0),27);set(x+1,y+1,z,27);set(x+1,y+2,z,27)}
+    else if(bio=='pantai'){const t=5+(r*2|0);limb(x,y,z,x+2,y+t,z,4);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])for(let i=1;i<4;i++)set(x+2+a*i,y+t+(i<3?1:0),z+b*i,5,1);set(x+2,y+t+1,z,5)}
+    else if(bio=='salju'){thick(4,4);roots();trunk(9,4);for(let i=3;i<11;i++){const w=i>9?0:i%2?1:Math.max(2,4-(i/3|0)+1);for(let a=-w;a<=w+1;a++)for(let b=-w;b<=w+1;b++)if(Math.hypot(a-.5,b-.5)<=w+.3)set(x+a,y+i,z+b,25,1)}}
+    else if(bio!='sakura'&&r<.25){trunk(7,24);clump(x,y+7,z,2,5)}
+    else{
+      const leaf=bio=='sakura'?26:5,t=5+(r*2|0);thick(t,4);roots();
+      ARM.forEach(([a,b,side],i)=>{const v=rnd(x+i*41,z-i*23),len=3+(v*2|0),sx=x+(a?a>0:side),sz=z+(b?b>0:side),ex=sx+a*len,ez=sz+b*len,ey=y+t-1+(v*7|0)%3;
+        limb(sx,y+t-3+i%2,sz,ex,ey,ez,4);clump(ex,ey+1,ez,3,leaf)});
+      clump(x,y+t+2,z,4,leaf);
+    }
   }
   return d;
 }
@@ -168,7 +181,7 @@ function setBlock(x,y,z,t){
     if(!a&&!b)c.d[x-cx*S+(z-cz*S)*S+y*S*S]=t;
     c.dirty=true;
   }
-  if(isHost)try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}
+  if(isHost&&!batch)try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}
   return true;
 }
 
@@ -222,8 +235,15 @@ wmat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float w
 const RN=350,rp=new Float32Array(RN*6),rg2=new THREE.BufferGeometry();rg2.setAttribute('position',new THREE.BufferAttribute(rp,3));
 const rain=new THREE.LineSegments(rg2,new THREE.LineBasicMaterial({color:0xbcd6ff,transparent:true,opacity:.6}));rain.frustumCulled=false;scene.add(rain);
 const drop3=Array.from({length:RN},()=>[Math.random()*24-12,Math.random()*14,Math.random()*24-12]);let rainT=0;
+const flake=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xffffff,size:.11}));const fp=new Float32Array(RN*3);flake.geometry.setAttribute('position',new THREE.BufferAttribute(fp,3));flake.frustumCulled=false;scene.add(flake);
 function weather(dt){
-  rain.visible=Math.floor(Date.now()/90000)%4==1;if(!rain.visible)return;
+  const k=Math.floor(Date.now()/90000),dingin=column(Math.floor(me.x),Math.floor(me.z)).bio=='salju';
+  rain.visible=!dingin&&k%10==1;flake.visible=dingin?k%3!=0:k%10==6;
+  if(flake.visible){
+    drop3.forEach((d,i)=>{d[1]-=1.8*dt;if(d[1]<0)d[1]+=14;fp.set([me.x+d[0]+Math.sin(d[1]*2+i)*.4,me.y-3+d[1],me.z+d[2]],i*3)});
+    flake.geometry.attributes.position.needsUpdate=true;
+  }
+  if(!rain.visible)return;
   drop3.forEach((d,i)=>{d[1]-=16*dt;if(d[1]<0)d[1]+=14;const x=me.x+d[0],y=me.y-3+d[1],z=me.z+d[2];rp.set([x,y,z,x+.05,y+.5,z],i*6)});
   rg2.attributes.position.needsUpdate=true;
   if((rainT-=dt)<0){rainT=.12;sfx(3000,.2,.08)}
@@ -505,11 +525,11 @@ function strike(){
 const falling=[];
 function fell([x,y,z]){
   const seen=new Set([x+','+y+','+z]),list=[[x,y,z,get(x,y,z)]];
-  for(let i=0;i<list.length&&list.length<260;i++){
+  for(let i=0;i<list.length&&list.length<800;i++){
     const [px,py,pz,pt]=list[i];
     for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let c=-1;c<2;c++){
       const X=px+a,Y=py+b,Z=pz+c,k=X+','+Y+','+Z;
-      if(Y<y||seen.has(k)||Math.abs(X-x)>4||Math.abs(Z-z)>4)continue;
+      if(Y<y||seen.has(k)||Math.abs(X-x)>7||Math.abs(Z-z)>7)continue;
       const t=get(X,Y,Z);
       if(LEAF(t)||WOOD(t)&&WOOD(pt)){seen.add(k);list.push([X,Y,Z,t])}
     }
@@ -517,10 +537,12 @@ function fell([x,y,z]){
   if(!list.some(b=>LEAF(b[3])))return false;
   const g=new THREE.Group();g.position.set(x+.5,y,z+.5);let logs=0;
   const cube=new THREE.BoxGeometry(1,1,1),mats={};
+  batch=true;
   for(const [X,Y,Z,t] of list){
     const m=new THREE.Mesh(cube,mats[t]||(mats[t]=new THREE.MeshLambertMaterial({color:COL[t]})));
     m.position.set(X-x,Y-y+.5,Z-z);g.add(m);if(WOOD(t))logs++;change([X,Y,Z],0);
   }
+  batch=false;if(isHost)try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}
   scene.add(g);falling.push({g,t:0,logs,cube,mats});sfx(300,.9,.8,.3);return true;
 }
 function treesFall(dt){
@@ -530,7 +552,7 @@ function treesFall(dt){
     f.g.setRotationFromAxisAngle(f.axis,a);
     if(f.t>1.6){
       scene.remove(f.g);f.cube.dispose();for(const k in f.mats)f.mats[k].dispose();falling.splice(i,1);sfx(150,.3,.9);
-      if(survival){const p=f.g.position,q=f.axis;for(let n=1;n<=f.logs;n++)spawnDrop(4,p.x-q.z*n,p.y+1,p.z+q.x*n);if(Math.random()<.6)spawnDrop(10,p.x,p.y+1,p.z)}
+      if(survival){const p=f.g.position,q=f.axis;for(let n=1;n<=Math.min(f.logs,16);n++)spawnDrop(4,p.x-q.z*n,p.y+1,p.z+q.x*n);if(Math.random()<.6)spawnDrop(10,p.x,p.y+1,p.z)}
     }
   }
 }
