@@ -69,7 +69,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 9</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 10</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -513,6 +513,45 @@ function sfx(freq,dur,vol,tone){
 }
 // nada dasar tiap jenis blok
 const material=t=>t==3?2200:t==4||t==9||t==15?600:t==5?3500:t==7||t==8?1800:t==6?900:450;
+// ---------- kunang-kunang, lebah, pelangi, aurora ----------
+const bow=new THREE.Group();
+[0xff3b30,0xff9500,0xffe600,0x34c759,0x2f8cff,0x8e44ec].forEach((c,i)=>bow.add(new THREE.Mesh(new THREE.RingGeometry(96-i*3,99-i*3,64,1,0,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.3,fog:false,depthWrite:false,side:THREE.DoubleSide}))));
+scene.add(bow);
+const ak=document.createElement('canvas');ak.width=256;ak.height=64;const ag=ak.getContext('2d');
+for(let x=0;x<256;x+=2){const g=ag.createLinearGradient(0,0,0,64),a=.25+Math.random()*.6;g.addColorStop(0,'rgba(170,80,255,0)');g.addColorStop(.4,`rgba(150,90,255,${a*.6})`);g.addColorStop(.8,`rgba(60,255,160,${a})`);g.addColorStop(1,'rgba(60,255,160,0)');ag.fillStyle=g;ag.fillRect(x,Math.random()*10,2,64)}
+const at=new THREE.CanvasTexture(ak);at.wrapS=THREE.RepeatWrapping;
+const aurora=new THREE.Mesh(new THREE.CylinderGeometry(150,150,55,48,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshBasicMaterial({map:at,transparent:true,blending:THREE.AdditiveBlending,fog:false,depthWrite:false,side:THREE.DoubleSide}));
+scene.add(aurora);
+const flyPos=new Float32Array(180),flyGeo=new THREE.BufferGeometry();flyGeo.setAttribute('position',new THREE.BufferAttribute(flyPos,3));
+const flies=new THREE.Points(flyGeo,new THREE.PointsMaterial({color:0xd8ff4a,size:.14,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+flies.frustumCulled=false;scene.add(flies);
+const homes=[];for(let i=0;i<60;i++)homes.push([Math.random()*24-12,Math.random()*2.5+.3,Math.random()*24-12]);
+const bees=[];for(let i=0;i<5;i++){
+  const g=new THREE.Group(),box=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
+  box(.14,.12,.2,0xffc61a,0,0,0);box(.145,.125,.04,0x222222,0,0,.02);box(.1,.09,.06,0x222222,0,0,-.12);
+  g.wings=[box(.14,.01,.08,0xeaf6ff,-.12,.08,0),box(.14,.01,.08,0xeaf6ff,.12,.08,0)];
+  g.home=null;scene.add(g);bees.push(g);
+}
+let ax=0,az=0,skyT=0;
+function sky(dt,up){
+  skyT+=dt;
+  const k=Math.floor(Date.now()/120000); // jadwal sama untuk semua pemain
+  bow.visible=up>.2&&k%3==0;bow.position.set(me.x,0,me.z-140);
+  aurora.visible=up<-.3&&k%2==0;aurora.position.set(me.x,70+Math.sin(skyT*.3)*4,me.z);at.offset.x=skyT*.01;aurora.material.opacity=.6+Math.sin(skyT*.8)*.25;
+  flies.visible=up<-.15;
+  if(flies.visible){
+    if(Math.hypot(me.x-ax,me.z-az)>10){ax=me.x;az=me.z}
+    homes.forEach(([x,y,z],i)=>flyPos.set([ax+x+Math.sin(skyT*.7+i)*.8,me.y+y+Math.sin(skyT+i*2)*.4,az+z+Math.cos(skyT*.6+i)*.8],i*3));
+    flyGeo.attributes.position.needsUpdate=true;flies.material.opacity=.6+Math.sin(skyT*3)*.4;
+  }
+  bees.forEach((g,i)=>{
+    g.visible=up>.1;if(!g.visible)return;
+    if(!g.home||Math.hypot(g.home.x-me.x,g.home.z-me.z)>22){const x=me.x+Math.random()*24-12,z=me.z+Math.random()*24-12;g.home=new THREE.Vector3(x,ground(Math.floor(x),Math.floor(z),H)+1,z)}
+    const a=skyT*(1.2+i*.2)+i*2;
+    g.position.set(g.home.x+Math.sin(a)*1.6,g.home.y+Math.sin(a*3)*.25,g.home.z+Math.cos(a)*1.6);g.rotation.y=a-Math.PI/2;
+    g.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(skyT*40)*.6);
+  });
+}
 function mine(dt){
   const a=mining&&started&&target();if(!a){prog=0;$('x').textContent='+';return}
   const k=a.c.join();if(k!=mine.k){mine.k=k;prog=0}
@@ -590,7 +629,7 @@ function loop(now){
   clouds.position.set(me.x,48,me.z);clouds.material.color.setScalar(light);
   ct.offset.set(me.x/400+Date.now()/900000%1,-me.z/400);
   scene.background.set(0x7ec4f5).multiplyScalar(light);if(up<.35&&up>-.3&&cfg.time=='0')scene.background.lerp(new THREE.Color(0xff8c4a),(1-Math.abs(up)/.35)*.55);
-  stars.position.set(me.x,me.y,me.z);stars.visible=up<-.15;
+  stars.position.set(me.x,me.y,me.z);stars.visible=up<-.15;sky(dt,up);
   const under=get(Math.floor(me.x),Math.floor(me.y+1.45),Math.floor(me.z))==6;
   if(under&&$('air').style.display=='none')sfx(400,.3,.7);
   $('air').style.display=under?'block':'none';
