@@ -76,7 +76,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 14</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 15</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -92,7 +92,7 @@ const HARD=[0,.6,.5,1.8,1,.2,0,.5,.3,.8];HARD[15]=1;HARD[24]=1;HARD[25]=HARD[26]
 // ---------- tekstur HD buatan sendiri ----------
 const T=64,atlas=document.createElement('canvas');atlas.width=2048;atlas.height=64;
 const g2=atlas.getContext('2d');
-const BASE=['#000','#5da63a','#8b5e3c','#8a8d91','#8c6a3f','#3f8a34','#3a7fd5','#dfcd8f','#eef3f7','#c49a5c','#8b5e3c','#a8753f','#e6e2d6','#2f6645','#f3a6c6','#4d9b48','#b5533f','#dff4ff','#8f9296','#d9b846','#ffd96a'];
+const BASE=['#000','#5da63a','#8b5e3c','#8a8d91','#8c6a3f','#3f8a34','#3a7fd5','#dfcd8f','#eef3f7','#c49a5c','#8b5e3c','#a8753f','#e6e2d6','#2f6645','#f3a6c6','#4d9b48','#b5533f','#dff4ff','#8f9296','#d9b846','#ffd96a','#8c6a3f'];
 BASE.forEach((col,i)=>{
   const o=i*T;g2.fillStyle=col;g2.fillRect(o,0,T,T);
   const speck=(n,w,h,y=0,hh=T)=>{for(let k=0;k<n;k++){g2.fillStyle=Math.random()<.5?'rgba(0,0,0,.16)':'rgba(255,255,255,.12)';g2.fillRect(o+Math.random()*(T-w),y+Math.random()*(hh-h),w,h)}};
@@ -111,6 +111,9 @@ BASE.forEach((col,i)=>{
   if(i==17){g2.clearRect(o+4,4,T-8,T-8);g2.fillStyle='#fff';for(let k=0;k<5;k++)g2.fillRect(o+12+k*4,32-k*4,4,4)}
   if(i==19){g2.fillStyle='#a8842a';for(let x=0;x<T;x+=8)g2.fillRect(o+x,0,3,T);g2.fillStyle='#8a3b22';g2.fillRect(o,14,T,6);g2.fillRect(o,44,T,6)}
   if(i==20){g2.fillStyle='#fff6c0';g2.fillRect(o+16,16,32,32);g2.fillStyle='#6b4a1c';g2.fillRect(o,0,T,6);g2.fillRect(o,58,T,6);g2.fillRect(o,0,6,T);g2.fillRect(o+58,0,6,T)}
+  if(i==4){for(let x=0;x<T;x+=8){g2.fillStyle=x%16?'#6e5030':'#9a7a4c';for(let y=(x*3)%20;y<T;y+=24)g2.fillRect(o+x,y,4,16)}}
+  if(i==21){g2.fillStyle='#6e5030';g2.fillRect(o,0,T,T);for(let k=0;k<4;k++){g2.fillStyle=k%2?'#8c6a3f':'#c9a46a';g2.fillRect(o+6+k*7,6+k*7,52-k*14,52-k*14)}}
+  if(i==5||i==13||i==14){for(let k=0;k<26;k++){g2.fillStyle=k%2?'rgba(255,255,255,.2)':'rgba(0,25,0,.3)';const x=(Math.random()*14|0)*4,y=(Math.random()*14|0)*4;g2.fillRect(o+x,y+4,4,4);g2.fillRect(o+x+4,y,4,4)}}
   if(i==10){g2.fillStyle='#5da63a';for(let x=0;x<T;x+=4)g2.fillRect(o+x,0,4,10+Math.random()*12)}
 });
 const tex=new Image();tex.src=atlas.toDataURL();
@@ -162,13 +165,10 @@ function gen(cx,cz){
     if(bio=='gurun'){trunk(3+(r*2|0),27);set(x+1,y+1,z,27);set(x+1,y+2,z,27)}
     else if(bio=='pantai'){const t=5+(r*2|0);limb(x,y,z,x+2,y+t,z,4);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])for(let i=1;i<4;i++)set(x+2+a*i,y+t+(i<3?1:0),z+b*i,5,1);set(x+2,y+t+1,z,5)}
     else if(bio=='salju'){trunk(9,4);for(let i=3;i<11;i++){const w=i>9?0:i%2?1:Math.max(2,4-(i/3|0)+1);for(let a=-w;a<=w+1;a++)for(let b=-w;b<=w+1;b++)if(Math.hypot(a-.5,b-.5)<=w+.3)set(x+a,y+i,z+b,25,1)}}
-    else if(bio!='sakura'&&r<.25){trunk(7,24);clump(x,y+7,z,2,5)}
-    else{
-      const leaf=bio=='sakura'?26:5,t=5+(r*2|0);trunk(t,4);
-      ARM.forEach(([a,b,side],i)=>{const v=rnd(x+i*41,z-i*23),len=2+(v*2|0),sx=x,sz=z,ex=sx+a*len,ez=sz+b*len,ey=y+t-1+(v*7|0)%3;
-        limb(sx,y+t-3+i%2,sz,ex,ey,ez,4);clump(ex,ey+1,ez,2,leaf)});
-      clump(x,y+t+1,z,3,leaf);
-    }
+    else if(bio!='sakura'&&r<.25){clump(x,y+6,z,2,5);trunk(7,24)}
+    else{const leaf=bio=='sakura'?26:5,t=5+(r*2|0);
+      for(let k=-2;k<2;k++){const w=k<0?2:1;for(let a=-w;a<=w;a++)for(let b=-w;b<=w;b++)if(Math.abs(a)<w||Math.abs(b)<w||rnd(x+a*9+k,z+b*7)<.45)set(x+a,y+t+k,z+b,leaf,1)}
+      trunk(t,4)}
   }
   return d;
 }
@@ -275,11 +275,16 @@ function weather(dt){
 }
 const gc=document.createElement('canvas');gc.width=gc.height=128;const gg=gc.getContext('2d'),rg=gg.createRadialGradient(64,64,4,64,64,64);rg.addColorStop(0,'rgba(255,244,190,.95)');rg.addColorStop(.3,'rgba(255,200,90,.4)');rg.addColorStop(1,'rgba(255,180,60,0)');gg.fillStyle=rg;gg.fillRect(0,0,128,128);
 const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),blending:THREE.AdditiveBlending,fog:false,depthWrite:false}));glow.scale.set(52,52,1);
-const leaves=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,.09),new THREE.MeshBasicMaterial({color:i%3?0x6fbf3f:0xd9b23c,side:THREE.DoubleSide}));m.position.y=-99;scene.add(m);leaves.push(m)}
+const leaves=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.14,.09),new THREE.MeshBasicMaterial({color:i%3?0x6fbf3f:0xd9b23c,side:THREE.DoubleSide}));m.position.y=-99;m.wait=Math.random()*4;scene.add(m);leaves.push(m)}
 function breeze(dt){
   wind.value+=dt;
-  leaves.forEach((m,i)=>{const p=m.position;p.x+=dt*(2+Math.sin(wind.value+i));p.y-=dt*.5;p.z+=dt*Math.sin(wind.value*2+i)*.6;m.rotation.x+=dt*3;m.rotation.y+=dt*2;
-    if(p.y<me.y-1||Math.abs(p.x-me.x)>16||Math.abs(p.z-me.z)>16)p.set(me.x-14+Math.random()*20,me.y+2+Math.random()*7,me.z-12+Math.random()*24)});
+  leaves.forEach((m,i)=>{const p=m.position;m.wait-=dt;
+    p.x+=dt*(.5+Math.sin(wind.value*1.5+i)*.6);p.y-=dt*.8;p.z+=dt*Math.sin(wind.value*2+i)*.5;m.rotation.x+=dt*2;m.rotation.y+=dt*1.5;
+    if(m.wait<0){m.wait=3+Math.random()*4;p.y=-99;
+      const x=Math.floor(me.x+Math.random()*24-12),z=Math.floor(me.z+Math.random()*24-12);
+      for(let y=Math.floor(me.y)+1;y<Math.min(H,me.y+14);y++){const t=get(x,y,z);if(LEAF(t)){p.set(x+Math.random(),y-.1,z+Math.random());m.material.color.setHex(COL[t]);break}}
+    }
+  });
 }
 const FACES=[[1,0,0,.8,[1,0,0,1,1,0,1,1,1,1,0,1]],[-1,0,0,.8,[0,0,0,0,1,0,0,1,1,0,0,1]],[0,1,0,1,[0,1,0,1,1,0,1,1,1,0,1,1]],[0,-1,0,.5,[0,0,0,1,0,0,1,0,1,0,0,1]],[0,0,1,.65,[0,0,1,1,0,1,1,1,1,0,1,1]],[0,0,-1,.65,[0,0,0,1,0,0,1,1,0,0,1,0]]];
 function build(c){
@@ -290,7 +295,7 @@ function build(c){
     for(const [dx,dy,dz,s,v] of FACES){
       const n=get(X+dx,y+dy,Z+dz);
       if(t==6?n||dy!=1:n&&n!=6&&(n!=30||t==30))continue;
-      const [p,col,uv,nor]=t==6?B:A,tile=t==1?(dy==1?1:dy?2:10):tileOf(t),sh=[];
+      const [p,col,uv,nor]=t==6?B:A,tile=t==1?(dy==1?1:dy?2:10):(t==4||t==24)&&dy?21:tileOf(t),sh=[];
       for(let i=0;i<4;i++){
         const o=[v[i*3]*2-1,v[i*3+1]*2-1,v[i*3+2]*2-1],ax=[0,1,2].filter(a=>![dx,dy,dz][a]);
         const at=(...u)=>{const q=[X+dx,y+dy,Z+dz];for(const a of u)q[a]+=o[a];return solid(...q)?1:0};
@@ -503,16 +508,22 @@ const phase=()=>cfg.time=='1'?Math.PI/2:cfg.time=='2'?Math.PI*1.5:Date.now()/480
 const daylight=()=>.75+.6*Math.sin(phase());
 const animals=[];let spawnT=0;
 const KIND=[[0xf2f2f2,.6,.55,1,.35,5,1.2],[0xd8c3a0,.45,.45,.75,.35,4,1.6],[0xfff4d0,.3,.3,.4,.18,2,1.4],[0xf2a0a8,.55,.5,.85,.25,4,1.3],[0xbfa58a,.28,.28,.4,.14,2,2]]; // sapi, kambing, ayam, babi, kelinci
+const fur=(()=>{const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(let x=0;x<16;x+=2)for(let y=0;y<16;y+=2){const v=215+Math.random()*40|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,2,2)}const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t})();
 function animal(k){
   const [col,w,h,l,leg,hp0,v]=KIND[k],g=new THREE.Group();
-  const box=(a,b,c,color,x,y,z,parent=g)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);parent.add(m);return m};
+  const box=(a,b,c,color,x,y,z,parent=g)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),new THREE.MeshLambertMaterial({color,map:fur}));m.position.set(x,y,z);parent.add(m);return m};
   box(w,h,l,col,0,leg+h/2,0);
   const head=box(w*.7,h*.7,w*.6,k?col:0x333333,0,leg+h,-l/2-w*.2);
-  for(const x of [-.2,.2])box(w*.12,w*.12,.02,0x111111,x*w,w*.1,-w*.31,head);
+  for(const x of [-.2,.2]){box(w*.16,w*.14,.02,0xffffff,x*w,w*.1,-w*.31,head);box(w*.08,w*.12,.02,0x111111,x*w,w*.1,-w*.33,head)}
+  if(k<2){box(w*.45,w*.25,.08,k?0xb89a78:0xe8a8a0,0,-w*.18,-w*.32,head);for(const x of [-.45,.45])box(w*.25,w*.12,w*.1,col,x*w,h*.2,0,head)}
+  if(!k)box(w*.4,h*.2,l*.25,0xf0a0a8,0,leg-h*.05,l*.2);
+  if(k==1)box(w*.12,w*.3,w*.12,0xeeeeee,0,-h*.45,-w*.2,head);
+  if(k==2){box(w*.2,w*.2,w*.1,0xd9302a,0,w*.42,0,head);for(const x of [-.55,.55])box(w*.12,h*.55,l*.6,0xf0dfb0,x*w,leg+h*.55,0)}
   if(k==2)box(w*.25,w*.2,w*.3,0xf29d1f,0,-w*.1,-w*.4,head);else if(k==3)box(w*.35,w*.25,.1,0xd9727f,0,-w*.1,-w*.34,head);else for(const x of [-.3,.3])box(.06,k==4?.3:.18,.06,k==4?col:0x8a6a3a,x*w,h*(k==4?.65:.45),0,head);
   box(w*.2,w*.2,w*.3,col,0,leg+h*.8,l/2+w*.1); // ekor
   if(!k)for(const [x,z] of [[w/2,.1],[-w/2,-.2]])box(.02,h*.5,l*.3,0x333333,x,leg+h/2,z);
   g.limbs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const q=new THREE.BoxGeometry(w*.22,leg,w*.22);q.translate(0,-leg/2,0);const m=new THREE.Mesh(q,new THREE.MeshLambertMaterial({color:k==2?0xf29d1f:0x5a4634}));m.position.set(a*w*.32,leg,b*l*.35);g.add(m);return m});
+  if(k!=2)for(const m of g.limbs)box(w*.24,leg*.2,w*.24,0x2b2118,0,-leg*.9,0,m); // kuku ikut kaki
   Object.assign(g,{kind:k,life:hp0,speed:v,angry:0,bite:0,w:0,turn:0});scene.add(g);return g;
 }
 function ground(x,z,y){while(y>0&&!solid(x,y-1,z))y--;return y}
@@ -568,14 +579,18 @@ const bow=new THREE.Group();
 [0xff3b30,0xff9500,0xffe600,0x34c759,0x2f8cff,0x8e44ec].forEach((c,i)=>bow.add(new THREE.Mesh(new THREE.RingGeometry(96-i*3,99-i*3,64,1,0,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.3,fog:false,depthWrite:false,side:THREE.DoubleSide}))));
 scene.add(bow);
 const ak=document.createElement('canvas');ak.width=256;ak.height=64;const ag=ak.getContext('2d');
-for(let x=0;x<256;x+=2){const g=ag.createLinearGradient(0,0,0,64),a=.25+Math.random()*.6;g.addColorStop(0,'rgba(170,80,255,0)');g.addColorStop(.4,`rgba(150,90,255,${a*.6})`);g.addColorStop(.8,`rgba(60,255,160,${a})`);g.addColorStop(1,'rgba(60,255,160,0)');ag.fillStyle=g;ag.fillRect(x,Math.random()*10,2,64)}
+for(let x=0;x<256;x++){const u=x/256*Math.PI*2,a=.45+.25*Math.sin(u*5)+.2*Math.sin(u*13+2),top=8+Math.sin(u*3)*7,g=ag.createLinearGradient(0,top,0,64);
+  g.addColorStop(0,'rgba(170,80,255,0)');g.addColorStop(.35,`rgba(130,110,255,${a*.4})`);g.addColorStop(.75,`rgba(70,255,170,${a*.85})`);g.addColorStop(1,'rgba(60,255,160,0)');ag.fillStyle=g;ag.fillRect(x,0,1,64)}
 const at=new THREE.CanvasTexture(ak);at.wrapS=THREE.RepeatWrapping;
-const aurora=new THREE.Mesh(new THREE.CylinderGeometry(150,150,55,48,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshBasicMaterial({map:at,transparent:true,blending:THREE.AdditiveBlending,fog:false,depthWrite:false,side:THREE.DoubleSide}));
+const aurora=new THREE.Mesh(new THREE.CylinderGeometry(150,150,55,96,1,true,Math.PI*.55,Math.PI*.9),new THREE.MeshBasicMaterial({map:at,transparent:true,blending:THREE.AdditiveBlending,fog:false,depthWrite:false,side:THREE.DoubleSide}));
 scene.add(aurora);
-const flyPos=new Float32Array(180),flyGeo=new THREE.BufferGeometry();flyGeo.setAttribute('position',new THREE.BufferAttribute(flyPos,3));
-const flies=new THREE.Points(flyGeo,new THREE.PointsMaterial({color:0xd8ff4a,size:.14,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
-flies.frustumCulled=false;scene.add(flies);
-const homes=[];for(let i=0;i<60;i++)homes.push([Math.random()*24-12,Math.random()*2.5+.3,Math.random()*24-12]);
+const av=aurora.geometry.attributes.position,a0=av.array.slice();
+const flies=[];for(let i=0;i<9;i++){
+  const g=new THREE.Group(),box=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c,transparent:!!o,opacity:o||1,depthWrite:!o}));m.position.set(x,y,z);g.add(m);return m};
+  box(.05,.04,.08,0x3a2a14,0,0,-.02);box(.04,.04,.03,0xb5521f,0,0,-.075);g.tail=box(.055,.045,.05,0xe8ff5a,0,0,.045);box(.14,.12,.14,0xd8ff4a,0,0,.045,.22);
+  g.wings=[box(.07,.005,.04,0xdfe8ff,-.055,.025,-.01,.6),box(.07,.005,.04,0xdfe8ff,.055,.025,-.01,.6)];
+  g.home=[Math.random()*18-9,Math.random()*2+.4,Math.random()*18-9];scene.add(g);flies.push(g);
+}
 const bees=[];for(let i=0;i<5;i++){
   const g=new THREE.Group(),box=(w,h,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m};
   box(.14,.12,.2,0xffc61a,0,0,0);box(.145,.125,.04,0x222222,0,0,.02);box(.1,.09,.06,0x222222,0,0,-.12);
@@ -587,13 +602,15 @@ function sky(dt,up){
   skyT+=dt;
   const k=Math.floor(Date.now()/120000); // jadwal sama untuk semua pemain
   bow.visible=up>.2&&k%3==0;bow.position.set(me.x,0,me.z-140);
-  aurora.visible=up<-.3&&k%2==0;aurora.position.set(me.x,70+Math.sin(skyT*.3)*4,me.z);at.offset.x=skyT*.01;aurora.material.opacity=.6+Math.sin(skyT*.8)*.25;
-  flies.visible=up<-.15;
-  if(flies.visible){
-    if(Math.hypot(me.x-ax,me.z-az)>10){ax=me.x;az=me.z}
-    homes.forEach(([x,y,z],i)=>flyPos.set([ax+x+Math.sin(skyT*.7+i)*.8,me.y+y+Math.sin(skyT+i*2)*.4,az+z+Math.cos(skyT*.6+i)*.8],i*3));
-    flyGeo.attributes.position.needsUpdate=true;flies.material.opacity=.6+Math.sin(skyT*3)*.4;
-  }
+  aurora.visible=up<-.3&&k%2==0;aurora.position.set(me.x,70+Math.sin(skyT*.3)*4,me.z);at.offset.x=skyT*.006;
+  if(aurora.visible){for(let i=0;i<av.count;i++){const x=a0[i*3],z=a0[i*3+2],w=1+Math.sin(x*.04+skyT*.5)*.05;av.setXYZ(i,x*w,a0[i*3+1]+Math.sin(x*.05+skyT*.7)*5,z*w)}av.needsUpdate=true}aurora.material.opacity=.6+Math.sin(skyT*.8)*.25;
+  const ada=up<-.15&&Math.floor(Date.now()/45000)%3==0;
+  if(ada&&Math.hypot(me.x-ax,me.z-az)>10){ax=me.x;az=me.z}
+  flies.forEach((g,i)=>{g.visible=ada;if(!ada)return;const [x,y,z]=g.home;
+    g.position.set(ax+x+Math.sin(skyT*.5+i)*1.2,me.y+y+Math.sin(skyT*.8+i*2)*.4,az+z+Math.cos(skyT*.4+i)*1.2);g.rotation.y=skyT*.5+i;
+    g.tail.material.color.setHex(Math.sin(skyT*2+i*1.7)>0?0xf4ff7a:0x7a8a20);
+    g.wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*Math.sin(skyT*45)*.7);
+  });
   bees.forEach((g,i)=>{
     g.visible=up>.1&&Math.floor(Date.now()/60000)%4==0;if(!g.visible)return;
     if(!g.home||Math.hypot(g.home.x-me.x,g.home.z-me.z)>22){const x=me.x+Math.random()*24-12,z=me.z+Math.random()*24-12;g.home=new THREE.Vector3(x,ground(Math.floor(x),Math.floor(z),H)+1,z)}
@@ -682,7 +699,7 @@ function loop(now){
   cam.position.set(me.x,me.y+1.45,me.z);cam.rotation.set(me.q,me.r,0);
   if(view)cam.translateZ(4);
   walk=f||s?walk+dt*9:0;self.visible=!!view;self.position.set(me.x,me.y,me.z);self.rotation.y=me.r;swing(self,walk);
-  const ph=phase(),up=Math.sin(ph),light=Math.max(.3,Math.min(1,daylight()));
+  const ph=phase(),up=Math.sin(ph),light=Math.max(.68,Math.min(1,daylight()));
   hemi.intensity=.75*light;sunL.intensity=Math.max(0,up)*.6;sunL.position.set(Math.cos(ph),up,.35);
   sunL.color.setHex(up<.3?0xffa860:0xfff0c8);
   sun.position.set(me.x+Math.cos(ph)*120,up*120,me.z+40);moon.position.set(me.x-Math.cos(ph)*120,-up*120,me.z-40);
