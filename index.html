@@ -47,6 +47,12 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
 #bar{background:#0008;padding:3px;border:2px solid #222;gap:2px}
 #bar button{border:2px solid #777;border-radius:2px;width:42px;min-width:42px;height:42px;display:flex;align-items:flex-end;justify-content:flex-end;font-size:11px;image-rendering:pixelated}
 #bar .on{border:3px solid #fff}
+#info{white-space:pre-line;line-height:1.5;background:#1b120acc;border:2px solid #c9a46a;font-weight:600}
+#top{gap:4px}#top button,#act button,#craft,#craft button{background:#1b120acc;border:2px solid #c9a46a;border-radius:10px}
+#top button{min-width:48px;height:40px;font-size:13px;padding:0 8px}
+#bar{background:#1b120acc;border-color:#c9a46a;border-radius:10px}
+#pesan{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:#000b;padding:6px 14px;border-radius:20px;display:none;z-index:6;white-space:nowrap}
+#obrol{position:fixed;right:8px;top:58px;display:none;flex-direction:column;gap:4px;z-index:6}
 </style>
 </head>
 <body>
@@ -54,8 +60,8 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
 <div id="info"></div><div id="x">+</div><div id="air" style="position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(transparent 30%,#02386c44),#3fd0e01c"></div><div id="bar"></div>
 <div id="pad"><div id="knob"></div></div>
 <div id="act"><button id="brk">Hancur</button><button id="put">Pakai</button><button data-k=" ">Lompat</button><button data-k="shift">Lari</button></div>
-<div id="top"><button id="pause">Menu</button><button id="bag">Tas</button><button id="book">Resep</button><button id="view">Kamera</button><button id="full">Layar penuh</button></div>
-<div id="craft"></div>
+<div id="top"><button id="pause">Menu</button><button id="bag">Tas</button><button id="book">Resep</button><button id="view">Kamera</button><button id="chat">💬</button><button id="full">⛶</button></div>
+<div id="craft"></div><div id="pesan"></div><div id="obrol"></div>
 <div id="menu">
   <h2 class="wide">Nusantara Blok</h2>
   <button class="ingame wide" id="resume">Lanjutkan</button>
@@ -66,6 +72,7 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <select id="diff"><option value="1">Ada hewan</option><option value="0">Tanpa hewan</option></select>
   <button class="pre" id="new">Game baru</button>
   <button class="pre" id="host">Lanjutkan dunia</button>
+  <input class="pre" id="nama" placeholder="Nama kamu" maxlength="12">
   <input class="pre" id="code" placeholder="Kode dunia teman" maxlength="6">
   <button class="pre" id="join">Gabung</button>
   <button id="snd">Suara: nyala</button>
@@ -73,12 +80,13 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <select id="res"><option value="1">Resolusi: Tajam</option><option value="0">Resolusi: Otomatis (anti lag)</option></select>
   <select id="wx"><option value="0">Cuaca otomatis</option><option value="1">Selalu cerah</option><option value="2">Hujan / salju</option></select>
   <select id="sens"><option value=".004" selected>Geser lambat</option><option value=".006">Geser normal</option><option value=".01">Geser cepat</option></select>
+  <button class="ingame wide" id="undang">Undang teman (kirim link)</button>
   <button id="help">Cara main</button>
   <button id="gfx">Jarak pandang: dekat</button>
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 25</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 26</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -438,7 +446,8 @@ function spawn(){
   for(let r=0;r<80;r++)for(let k=0;k<8;k++){const x=8+Math.round(Math.cos(k*.8)*r*8),z=8+Math.round(Math.sin(k*.8)*r*8),h=column(x,z).h;if(h>SEA+1&&h<30){me.x=x+.5;me.z=z+.5;me.y=47;me.vy=0;return}}
 }
 function start(){spawn();survival=$('mode').value=='s';started=true;goFull();choose(0);$('menu').style.display='none'}
-function info(){$('info').textContent=(code?'Kode: '+code+' · Pemain '+(others.size+1)+'/3':'Main sendiri')+(survival?' · ❤ '+hp+' · 🍗 '+food:' · Kreatif')+(pick?' · '+NAME[pick]:'')+' · X '+Math.floor(me.x)+' Z '+Math.floor(me.z)}
+function info(){const x=Math.floor(me.x),z=Math.floor(me.z);
+  $('info').textContent=(survival?'❤️'.repeat(Math.ceil(hp/2))+'\n'+'🍗'.repeat(Math.ceil(food/2)):'Kreatif')+'\n'+(code?'Kode '+code+' · '+(others.size+1)+'/3':'Main sendiri')+' · '+x+', '+z+(pick?' · '+NAME[pick]:'')}
 // skin: kepala, badan, tangan, kaki, perut/muka
 const SKIN=[null,[0xf29a38,0xf29a38,0xf29a38,0xd97e22,0xfff1dc],[0xf7f7f2,0xf7f7f2,0x222226,0x222226,0xffffff],[0x6cc24a,0x6cc24a,0x6cc24a,0x4e9a34,0xd9f2a8],[0xf6f2ef,0xf6b8cc,0xf6f2ef,0xf6f2ef,0xffffff],[0x9a6a42,0x9a6a42,0x9a6a42,0x7a5030,0xe8c9a0],[0xffe14d,0xffe14d,0xffd21f,0xf08a1d,0xfff6b8],[0x2b3550,0x2b3550,0x2b3550,0xf08a1d,0xffffff]];
 function human(shirt,sk){
@@ -462,11 +471,21 @@ function human(shirt,sk){
 function swing(g,w){const a=Math.sin(w)*.7;[a,-a,-a,a].forEach((v,i)=>g.limbs[i].rotation.x=v)}
 let skin=0;try{skin=+localStorage.getItem('blokskin')||0}catch(e){}
 let self=human(0xffd23f,skin);self.visible=false;
+function papan(t){
+  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(t,128,43,240);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));sp.scale.set(1.4,.35,1);sp.position.y=2.25;return sp;
+}
+let waktuPesan=0;
+function pesan(t){$('pesan').textContent=t;$('pesan').style.display='block';clearTimeout(waktuPesan);waktuPesan=setTimeout(()=>$('pesan').style.display='none',3500)}
+const UCAP=['Halo! 👋','Sini! 📍','Ikuti aku','Tolong!','Ayo bangun rumah 🏠','Makasih 👍'];
+const namaku=()=>$('nama').value.trim().slice(0,12)||'Pemain';
+function ucap(m){if(UCAP[m.t]){pesan(String(m.n).slice(0,12)+': '+UCAP[m.t]);sfx(800,.15,.3,1.4)}}
 function avatar(id,p){
   if(![p.x,p.y,p.z,p.r].every(Number.isFinite))return;
   let m=others.get(id);
-  if(m&&m.skin!=(SKIN[p.s]?p.s:0)){scene.remove(m);others.delete(id);m=null}
-  if(!m){m=human([0xe5484d,0x3b82f6,0xd946ef][others.size%3],p.s);m.w=0;others.set(id,m)}
+  const nama=String(p.n||'Pemain').slice(0,12);
+  if(m&&(m.skin!=(SKIN[p.s]?p.s:0)||m.nama!=nama)){scene.remove(m);others.delete(id);m=null}
+  if(!m){m=human([0xe5484d,0x3b82f6,0xd946ef][others.size%3],p.s);m.w=0;others.set(id,m);m.nama=nama;m.add(papan(nama));pesan(nama+' bergabung')}
   const d=Math.hypot(p.x-m.position.x,p.z-m.position.z);m.w=d>.02?m.w+d*3:0;swing(m,m.w);
   m.position.set(p.x,p.y,p.z);m.rotation.y=p.r;
 }
@@ -481,9 +500,15 @@ function openWorld(fresh){
   }
   isHost=true;start();
   if(!window.Peer)return;
-  code=Math.random().toString(36).slice(2,8).toUpperCase();
-  peer=new Peer(PREFIX+code);
-  peer.on('error',()=>{code=''});
+  let kode='';try{kode=localStorage.getItem('blokkode')||''}catch(e){}
+  bukaRoom(/^[A-Z0-9]{6}$/.test(kode)?kode:acak(),0);
+}
+const acak=()=>Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'7');
+function bukaRoom(kode,coba){
+  peer=new Peer(PREFIX+kode);
+  peer.on('open',()=>{code=kode;try{localStorage.setItem('blokkode',kode)}catch(e){}pesan('Dunia online. Menu → Undang teman')});
+  peer.on('disconnected',()=>setTimeout(()=>{if(peer&&!peer.destroyed)peer.reconnect()},2000));
+  peer.on('error',e=>{if(e.type=='unavailable-id'&&!code){peer.destroy();setTimeout(()=>bukaRoom(coba<3?kode:acak(),coba+1),3000)}});
   peer.on('connection',c=>{
     c.on('open',()=>{
       if(guests.size>=2){c.send({k:'full'});return setTimeout(()=>c.close(),500)}
@@ -491,8 +516,9 @@ function openWorld(fresh){
     });
     c.on('data',m=>{
       if(!guests.has(c)||!m)return;
+      if(m.k=='say'){ucap(m);broadcast(m,c)}
       if(m.k=='set'&&setBlock(m.x,m.y,m.z,m.t))broadcast(m,c);
-      if(m.k=='pos'){const p={k:'pos',id:c.peer,x:m.x,y:m.y,z:m.z,r:m.r,s:m.s};avatar(c.peer,p);broadcast(p,c)}
+      if(m.k=='pos'){const p={k:'pos',id:c.peer,x:m.x,y:m.y,z:m.z,r:m.r,s:m.s,n:m.n};avatar(c.peer,p);broadcast(p,c)}
     });
     c.on('close',()=>{if(guests.delete(c)){drop(c.peer);broadcast({k:'left',id:c.peer})}});
   });
@@ -500,31 +526,50 @@ function openWorld(fresh){
 $('host').onclick=()=>openWorld(false);
 $('new').onclick=()=>{let ada;try{ada=localStorage.getItem('blokworld')}catch(e){}if(!ada||confirm('Dunia lama akan diganti. Lanjut?'))openWorld(true)};
 for(const i of ['time','diff'])$(i).onchange=()=>{cfg[i]=$(i).value;if(isHost&&started){try{localStorage.setItem('blokworld',JSON.stringify({seed,edits,cfg}))}catch(e){}broadcast({k:'cfg',cfg})}};
-$('join').onclick=()=>{
-  goFull();
-  const k=$('code').value.trim().toUpperCase(),say=t=>$('msg').textContent=t;
-  if(!k)return say('Isi kode dunia dulu.');
-  if(!window.Peer)return say('Gagal memuat mabar. Cek internet lalu muat ulang.');
-  say('Menyambung…');
+function gabung(k,coba){
+  const say=t=>{$('msg').textContent=t;pesan(t)};
+  say('Menyambung… ('+(coba+1)+'/4)');
   if(peer)peer.destroy();
-  peer=new Peer();
-  peer.on('error',()=>say('Tidak tersambung. Cek kode dan pastikan pemilik dunia sedang online.'));
-  peer.on('open',()=>{
-    hostConn=peer.connect(PREFIX+k,{reliable:true});
+  const p=peer=new Peer();let ok=false;
+  const ulang=()=>{if(ok||p!==peer)return;if(coba<3)gabung(k,coba+1);else say('Tidak tersambung. Pastikan teman pemilik dunia sedang membuka game, lalu coba lagi.')};
+  const batas=setTimeout(ulang,15000);
+  p.on('error',()=>{clearTimeout(batas);setTimeout(ulang,2000)});
+  p.on('open',()=>{
+    hostConn=p.connect(PREFIX+k,{reliable:true});
     hostConn.on('data',m=>{
-      if(m.k=='full')say('Dunia penuh (maksimal 3 pemain).');
-      if(m.k=='init'){seed=m.seed;edits=m.edits;Object.assign(cfg,m.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff;$('time').disabled=$('diff').disabled=true;code=k;start()}
+      if(m.k=='full'){ok=true;clearTimeout(batas);say('Dunia penuh (maksimal 3 pemain).')}
+      if(m.k=='init'){ok=true;clearTimeout(batas);seed=m.seed;edits=m.edits;Object.assign(cfg,m.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff;$('time').disabled=$('diff').disabled=true;code=k;start();pesan('Tersambung!')}
       if(m.k=='cfg'){Object.assign(cfg,m.cfg);$('time').value=cfg.time;$('diff').value=cfg.diff}
+      if(m.k=='say')ucap(m);
       if(m.k=='set')setBlock(m.x,m.y,m.z,m.t);
       if(m.k=='pos')avatar(m.id,m);
       if(m.k=='left')drop(m.id);
     });
-    hostConn.on('close',()=>{if(started){alert('Pemilik dunia keluar.');location.reload()}});
+    hostConn.on('close',()=>{if(started){pesan('Terputus, menyambung ulang…');setTimeout(()=>location.href=location.pathname+'?room='+k,2000)}});
   });
+}
+$('join').onclick=()=>{
+  goFull();
+  const k=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!k)return $('msg').textContent='Isi kode dunia dulu.';
+  if(!window.Peer)return $('msg').textContent='Gagal memuat mabar. Cek internet lalu muat ulang.';
+  gabung(k,0);
 };
+$('undang').onclick=()=>{
+  if(!code)return $('msg').textContent='Dunia belum online. Cek internet, tunggu sebentar.';
+  const url=location.origin+location.pathname+'?room='+code;
+  const salin=()=>navigator.clipboard?.writeText(url).then(()=>$('msg').textContent='Link disalin: '+url,()=>$('msg').textContent=url);
+  if(navigator.share)navigator.share({title:'Ayo mabar',url}).catch(()=>{});else salin();
+};
+try{$('nama').value=localStorage.getItem('bloknama')||''}catch(e){}
+$('nama').onchange=()=>{try{localStorage.setItem('bloknama',$('nama').value)}catch(e){}};
+UCAP.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('obrol').style.display='none';const m={k:'say',t:i,n:namaku()};ucap(m);if(isHost)broadcast(m);else send(hostConn,m)};$('obrol').appendChild(b)});
+$('chat').onclick=()=>$('obrol').style.display=$('obrol').style.display=='flex'?'none':'flex';
+const undangan=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(undangan){$('code').value=undangan;if(window.Peer)setTimeout(()=>gabung(undangan,0),600)}
 setInterval(()=>{
   if(!started)return;
-  const m={k:'pos',id:'host',x:me.x,y:me.y,z:me.z,r:me.r,s:skin};
+  const m={k:'pos',id:'host',x:me.x,y:me.y,z:me.z,r:me.r,s:skin,n:namaku()};
   if(isHost)broadcast(m);else send(hostConn,m);
   info();
 },100);
