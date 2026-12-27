@@ -86,66 +86,60 @@ body{position:absolute;left:0;top:0;width:100vh;width:100dvh;height:100vw;transf
   <button class="pre" id="reset">Hapus dunia</button>
   <button class="ingame" id="quit">Keluar ke menu awal</button>
   <p class="wide" id="msg"></p>
-  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 29</small>
+  <small class="wide">Gratis, tanpa iklan dan pembelian · versi 30</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),H=48,S=16,SEA=12;let DIST=3;
 const COL=[0,0x5fae3c,0x8a5a33,0x8d8d8d,0xc99a55,0x2f7d32,0x3b7dd8,0xe3d28a,0xf2f6f8];
-const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu','Meja Kerja','Ransel','Pedang','Kapak','Sekop','Daging','Sate','Telur','Sup','Kayu Birch','Daun Pinus','Daun Sakura','Kaktus','Es','Bata','Kaca','Batu Bata','Jerami','Lampu','Bibit','Gandum','Roti','Apel','Ceri'];
+const NAME=['','Rumput','Tanah','Batu','Kayu','Daun','Air','Pasir','Salju','Papan','Pisang','Stik','Beliung','Akik','Jamu','Meja Kerja','Ransel','Pedang','Kapak','Sekop','Daging','Sate','Telur','Sup','Kayu Birch','Daun Pinus','Daun Sakura','Kaktus','Es','Bata','Kaca','Batu Bata','Jerami','Lampu','Bibit','Gandum','Roti','Apel','Ceri','Bijih Arang','Bijih Besi','Bijih Emas','Bijih Berlian','Obsidian','Marmer','Wol Merah','Wol Biru','Rak Buku','Tungku','Besi','Emas','Berlian','Beliung Besi','Pedang Berlian','Apel Emas','Kue'];
 const WOOD=t=>t==4||t==24,LEAF=t=>t==5||t==25||t==26;
-const FOOD={37:4,38:2,36:8,10:3,20:3,21:7,22:2,23:10};
+const FOOD={54:10,55:9,37:4,38:2,36:8,10:3,20:3,21:7,22:2,23:10};
 const DESC={9:'bahan bangunan',11:'gagang alat',15:'untuk membuat alat',12:'menambang batu cepat',18:'menebang cepat',19:'menggali cepat',17:'pukulan lebih kuat',16:'+9 kotak tas',14:'nyawa penuh',21:'lapar +7',23:'lapar penuh'};
 const ICON={10:'🍌',11:'🥢',12:'⛏️',13:'💎',14:'🍵',16:'🎒',17:'🗡️',18:'🪓',19:'🥄',20:'🍖',21:'🍢',22:'🥚',23:'🍲'};
-const HARD=[0,.6,.5,1.8,1,.2,0,.5,.3,.8];HARD[15]=1;HARD[24]=1;HARD[25]=HARD[26]=.2;HARD[27]=.5;HARD[28]=.6;HARD[29]=HARD[31]=1.5;HARD[30]=.3;HARD[32]=.4;HARD[33]=.4;[29,30,31,32,33].forEach((t,i)=>COL[t]=[0xb5533f,0xdff4ff,0x8f9296,0xd9b846,0xffd96a][i]);COL[28]=0xa9d4ff;[9,15,24,25,26,27].forEach((t,i)=>COL[t]=[0xc49a5c,0xa8753f,0xe6e2d6,0x2f6645,0xf3a6c6,0x4d9b48][i]);
+const HARD=[0,.6,.5,1.8,1,.2,0,.5,.3,.8];HARD[15]=1;HARD[24]=1;HARD[25]=HARD[26]=.2;HARD[27]=.5;HARD[28]=.6;for(let t=39;t<49;t++){HARD[t]=t<43?2:t==43?3:1;COL[t]=[0x333338,0xc9a080,0xe0b840,0x50d0d0,0x2a1c40,0xd8d6d2,0xc43034,0x3058b8,0x8a5c34,0x808286][t-39]}HARD[29]=HARD[31]=1.5;HARD[30]=.3;HARD[32]=.4;HARD[33]=.4;[29,30,31,32,33].forEach((t,i)=>COL[t]=[0xb5533f,0xdff4ff,0x8f9296,0xd9b846,0xffd96a][i]);COL[28]=0xa9d4ff;[9,15,24,25,26,27].forEach((t,i)=>COL[t]=[0xc49a5c,0xa8753f,0xe6e2d6,0x2f6645,0xf3a6c6,0x4d9b48][i]);
 // ---------- tekstur HD buatan sendiri ----------
 const T=64,atlas=document.createElement('canvas');atlas.width=2048;atlas.height=64;
 const g2=atlas.getContext('2d');
 const BASE=['#000','#5da63a','#8b5e3c','#8a8d91','#8c6a3f','#3f8a34','#3a7fd5','#dfcd8f','#eef3f7','#c49a5c','#8b5e3c','#a8753f','#e6e2d6','#2f6645','#f3a6c6','#4d9b48','#b5533f','#dff4ff','#8f9296','#d9b846','#ffd96a','#8c6a3f'];
-BASE.forEach((_,i)=>{
-  const o=i*T;let sd=i*977+13;
-  const r=()=>(sd=(sd*16807)%2147483647)/2147483647,pick=a=>a[r()*a.length|0];
-  const P=(x,y,c,w=1,h=1)=>{g2.fillStyle=c;g2.fillRect(o+x*4,y*4,w*4,h*4)};
-  const fill=pal=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++)P(x,y,pick(pal))};
-  const blobs=(n,c,hi)=>{for(let k=0;k<n;k++){const x=r()*13|0,y=r()*14|0;P(x,y,c,3,1);P(x+1,y+1,c,2,1);if(hi)P(x,y-1>0?y-1:0,hi,2,1)}};
-  const DIRT=['#b0713f','#bd7d48','#a46637','#c68853'],GRASS=['#6fd03a','#7edc45','#8ce851','#63c233'];
-  const leaves=(dark,mid,lit,top)=>{fill([dark,mid,mid]);for(let k=0;k<30;k++){const x=r()*14|0,y=r()*14|0;P(x,y,lit,2,1);P(x,y+1,mid);P(x+1,y+1,dark);if(r()<.4)P(x,y,top)}};
-  if(i==1){fill(GRASS);blobs(8,'#4a9230','#7ccb4d')}
-  if(i==2){fill(DIRT);blobs(5,'#6e472b','#a87a50');for(let k=0;k<5;k++)P(r()*15|0,r()*15|0,'#b5a89a')}
-  if(i==3){fill(['#a7b0bd','#b1bac6','#9ea7b4']);blobs(9,'#74777b','#a6a9ad')}
-  if(i==4||i==12){const birch=i==12;for(let x=0;x<16;x++){const c=birch?pick(['#e9e6dc','#dedbd0','#f3f1e9']):x%4==0?'#4a3018':pick(['#70502e','#7e5c36','#644526']);P(x,0,c,1,16);if(!birch&&x%4)for(let k=0;k<2;k++)P(x,r()*14|0,pick(['#8f6b40','#563a1f']),1,2)}
-    if(birch)for(let k=0;k<11;k++){const x=r()*12|0,y=r()*16|0;P(x,y,'#2f2d2a',2+(r()*3|0),1);P(x+1,y+1,'#8a877f',2,1)}}
-  if(i==5)leaves('#2a8a2a','#3fae36','#62cc45','#93e65c');
-  if(i==13)leaves('#153d2c','#215239','#2f6b47','#47875c');
-  if(i==14)leaves('#e6639a','#ff8fbd','#ffbcd8','#ffe9f3');
-  if(i==6){fill(['#3f9fd8','#43a4dc']);for(const [x,y] of [[1,3],[9,6],[3,11],[11,13]]){P(x,y,'#7cc8ee',4,1);P(x+1,y+1,'#358fc8',4,1)}}
-  if(i==7){fill(['#ffe49a','#ffeaab','#f8da8a']);for(let k=0;k<14;k++)P(r()*15|0,r()*15|0,pick(['#c4ad6c','#f4e8ba']));for(const y of [4,11])P(2+(r()*6|0),y,'#cfba7a',6,1)}
-  if(i==8){fill(['#f2f7fb','#f8fbfd','#eaf2f9']);blobs(5,'#d9e7f4','#ffffff')}
-  if(i==9||i==11){for(let b=0;b<4;b++){const y=b*4;for(let x=0;x<16;x++)P(x,y,pick(['#b98b52','#c49559','#ad8049']),1,3);P(0,y+3,'#6e4c29',16,1);P(2+(r()*8|0),y+1,'#9a7040',4,1);P((b*7+3)%16,y,'#6e4c29',1,3)}
-    if(i==11){P(0,0,'#5a3a1c',16,2);P(0,0,'#5a3a1c',1,16);P(15,0,'#5a3a1c',1,16);P(3,5,'#d7dade',4,2);P(4,7,'#6e4c29',2,6);P(10,5,'#8d9196',3,3);P(11,8,'#4a2e14',1,5)}}
-  if(i==10){fill(DIRT);blobs(3,'#6e472b');for(let x=0;x<16;x++){const d=3+(r()*3|0);for(let y=0;y<d;y++)P(x,y,y==d-1?'#468a2b':pick(GRASS))}}
-  if(i==15){for(let x=0;x<16;x++)P(x,0,['#2f6b30','#4a9844','#5cae52','#418a3c'][x%4],1,16);for(let y=1;y<16;y+=4)for(let x=2;x<16;x+=4)P(x,y+(x%8?2:0),'#e8f0c0')}
-  if(i==16||i==18){const red=i==16;fill(red?['#d6cbbd']:['#5e6165']);for(let b=0;b<4;b++)for(let x=-8;x<16;x+=8){const X=x+(b%2?4:0),a=Math.max(0,X),w=Math.min(16,X+7)-a,y=b*4;if(w<=0)continue;P(a,y,red?pick(['#a9493a','#b55342','#9c4033']):pick(['#8e9195','#999ca0','#83868a']),w,3);P(a,y,red?'#c9685a':'#b4b7bb',w,1);P(a,y+2,red?'#843326':'#74777b',w,1)}}
-  if(i==17){g2.clearRect(o,0,T,T);P(0,0,'#e8f8ff',16,1);P(0,15,'#a9d6e8',16,1);P(0,0,'#e8f8ff',1,16);P(15,0,'#a9d6e8',1,16);for(let k=0;k<4;k++){P(3+k,6-k,'#ffffff');P(9+k,13-k,'#d4f0fb')}}
-  if(i==19){for(let x=0;x<16;x++){P(x,0,pick(['#d9b23e','#e8c654','#c59c30']),1,16);P(x,r()*14|0,'#f6df85',1,2);P(x,r()*14|0,'#a17c1f',1,2)}for(const y of [3,11]){P(0,y,'#9a3f24',16,2);P(0,y,'#c05a38',16,1)}}
-  if(i==20){for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);P(x,y,d<2.5?'#fffbe0':d<4.5?'#ffe680':d<6.5?'#ffc93c':'#e89a20')}for(const [x,y,w,h] of [[0,0,16,2],[0,14,16,2],[0,0,2,16],[14,0,2,16],[7,2,2,3],[7,11,2,3]])P(x,y,'#6b4520',w,h)}
-  if(i==21){for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.max(Math.abs(x-7.5),Math.abs(y-7.5))|0;P(x,y,d>=7?pick(['#5a3d20','#6e4c29']):d%2?'#a07c48':pick(['#c9a46a','#d2ae74']))}}
-});
-{g2.clearRect(6*T,0,T,T);g2.fillStyle='#7fe0ea';g2.fillRect(6*T,0,T,T);g2.save();g2.beginPath();g2.rect(6*T,0,T,T);g2.clip();g2.strokeStyle='rgba(255,255,255,.75)';g2.lineWidth=2;
-  for(let i=0;i<14;i++){const x=Math.random()*T,y=Math.random()*T,r=7+Math.random()*9;for(const ox of [-T,0,T])for(const oy of [-T,0,T]){g2.beginPath();g2.arc(6*T+x+ox,y+oy,r,0,7);g2.stroke()}}g2.restore()}
-{const P=(i,x,y,c,w=1,h=1)=>{g2.fillStyle=c;g2.fillRect(i*T+x*4,y*4,w*4,h*4)};
-  const bunga=(i,x,y,c)=>{for(const [a,b] of [[1,0],[0,1],[2,1],[1,2]])P(i,x+a,y+b,c);P(i,x+1,y+1,'#ffd21f')};
-  bunga(1,2,2,'#ffffff');bunga(1,10,9,'#fff3a0');bunga(5,9,3,'#ffffff');bunga(14,3,8,'#ffffff');
-  for(const [x,y] of [[3,3],[10,10],[11,3]]){P(2,x,y,'#e8c9a0',3,2);P(2,x,y+2,'#7a4a26',3,1)}
-  for(const [x,y,c] of [[3,4,'#5fe0d0'],[10,9,'#ffd45c'],[11,2,'#e58cff']]){P(3,x+1,y,c);P(3,x,y+1,c,3,1);P(3,x+1,y+2,c);P(3,x+1,y+1,'#ffffff')}
-  for(const y of [3,9])for(let x=0;x<16;x++)P(7,x,y+[0,0,1,2,2,1,0,0][x%8],'#e9c15c');
-  for(const [x,y] of [[3,3],[11,10]]){P(8,x+1,y,'#8fd0ff',1,3);P(8,x,y+1,'#8fd0ff',3,1);P(8,x+1,y+1,'#ffffff')}
-  for(const i of [1,2,3,7,8,9,16,18,24,28,4,19]){if(i>21)continue;g2.fillStyle='rgba(255,255,255,.28)';g2.fillRect(i*T,0,T,3);g2.fillRect(i*T,0,3,T);g2.fillStyle='rgba(0,0,0,.2)';g2.fillRect(i*T,T-3,T,3);g2.fillRect(i*T+T-3,0,3,T)}
+// ---------- tekstur halus mirip bahan asli ----------
+{const acak=(x,y,s)=>{let n=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+const derau=(x,y,sx,sy,s)=>{const px=x/sx,py=y/sy,a=Math.floor(px),b=Math.floor(py),u=px-a,v=py-b,w=T/sx,h=T/sy,f=(i,j)=>acak((i%w+w)%w,(j%h+h)%h,s),m=u*u*(3-2*u),n=v*v*(3-2*v);return(f(a,b)*(1-m)+f(a+1,b)*m)*(1-n)+(f(a,b+1)*(1-m)+f(a+1,b+1)*m)*n};
+const campur=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*Math.max(0,Math.min(1,t)));
+const kasar=(x,y,s)=>derau(x,y,16,16,s)*.5+derau(x,y,8,8,s+1)*.3+derau(x,y,2,2,s+2)*.2;
+const ubin=(i,f)=>{const im=g2.createImageData(T,T);for(let y=0;y<T;y++)for(let x=0;x<T;x++){const c=f(x,y),k=(y*T+x)*4;im.data.set([c[0],c[1],c[2],c[3]==null?255:c[3]],k)}g2.putImageData(im,i*T,0)};
+const bahan=(a,b,s,kuat=1.6)=>(x,y)=>campur(a,b,(kasar(x,y,s)-.5)*kuat+.5);
+const rumput=bahan([66,128,38],[132,190,70],1,2),tanah=bahan([98,66,42],[160,114,74],4),batu=bahan([104,108,112],[152,154,156],7);
+const kayu=(a,b,s)=>(x,y)=>campur(a,b,(derau(x,y,4,32,s)*.7+derau(x,y,2,8,s+1)*.3-.5)*2.4+.5);
+const daun=(a,b,s)=>(x,y)=>campur(a,b,(derau(x,y,4,4,s)*.6+derau(x,y,2,2,s+1)*.4-.5)*3+.5);
+const susun=(a,b,semen,s,tinggi,lebar)=>(x,y)=>{const baris=Math.floor(y/tinggi),gx=(x+(baris%2)*lebar/2)%lebar;return y%tinggi<2||gx<2?semen:campur(a,b,(kasar(x,y,s+baris)-.5)*1.8+.5)};
+const papan=(x,y)=>{const b=Math.floor(y/16);return campur(campur([158,112,62],[196,150,92],derau(x,y,32,2,30+b)),[96,64,34],y%16<1?.8:0)};
+const bijih=(warna,s)=>(x,y)=>derau(x,y,8,8,s)>.68?campur(warna,[255,255,255],(derau(x,y,2,2,s+1)-.6)*1.2):batu(x,y);
+ubin(1,rumput);ubin(2,tanah);ubin(3,(x,y)=>campur(batu(x,y),[80,82,88],Math.abs(derau(x,y,16,16,9)-.5)<.025?.6:0));
+ubin(4,kayu([62,42,24],[128,92,56],11));ubin(5,daun([28,82,26],[104,170,56],13));ubin(6,(x,y)=>campur([96,196,226],[190,240,250],1-Math.abs(derau(x,y,16,16,15)-derau(x,y,8,8,16))*5));
+ubin(7,bahan([212,188,128],[240,222,170],17,1.2));ubin(8,bahan([222,234,246],[255,255,255],19));ubin(9,papan);
+ubin(10,(x,y)=>y<14+derau(x,y,4,4,21)*10?rumput(x,y):tanah(x,y));
+ubin(11,(x,y)=>x<4||x>59||y<4||y>59||y>28&&y<34?campur([86,56,30],[118,80,46],derau(x,y,4,4,23)):papan(x,y));
+ubin(12,(x,y)=>derau(x,y,16,4,25)>.72?[58,54,50]:campur([206,202,192],[244,242,234],derau(x,y,4,32,26)));
+ubin(13,daun([16,52,36],[60,118,80],27));ubin(14,daun([206,96,142],[255,202,220],29));
+ubin(15,(x,y)=>campur(campur([46,112,48],[104,170,76],Math.sin(x/16*Math.PI*2)*.5+.5),[232,240,190],x%16==4&&y%12<2?1:0));
+ubin(16,susun([142,62,46],[186,94,70],[198,188,174],31,16,32));ubin(17,(x,y)=>{const t=x<3||y<3||x>60||y>60;return t?[216,240,250]:[255,255,255,Math.abs(x+y-44)<2?150:0]});
+ubin(18,susun([112,114,118],[158,160,162],[76,78,82],33,32,32));
+ubin(19,(x,y)=>y>12&&y<19||y>44&&y<51?[150,66,38]:kayu([168,128,40],[244,212,104],35)(x,y));
+ubin(20,(x,y)=>x<6||x>57||y<6||y>57?[104,72,34]:campur([255,252,214],[232,150,36],Math.hypot(x-32,y-32)/34));
+ubin(21,(x,y)=>{const d=Math.hypot(x-32,y-32)+derau(x,y,8,8,37)*4;return d>29?kayu([62,42,24],[120,86,52],11)(x,y):campur([168,126,76],[212,176,120],Math.sin(d*.9)*.5+.5)});
+ubin(22,bijih([34,34,38],40));ubin(23,bijih([222,176,140],42));ubin(24,bijih([250,206,52],44));ubin(25,bijih([80,226,224],46));
+ubin(26,(x,y)=>campur([18,12,30],[78,52,112],(kasar(x,y,48)-.55)*3));
+ubin(27,(x,y)=>campur([236,234,230],[158,160,168],1-Math.abs(derau(x,y,16,16,50)-.5)*9));
+ubin(28,(x,y)=>campur([162,32,36],[224,70,66],derau(x,y,4,4,52)*.6+derau(x,y,2,2,53)*.4));
+ubin(29,(x,y)=>campur([32,62,156],[76,122,220],derau(x,y,4,4,54)*.6+derau(x,y,2,2,55)*.4));
+ubin(30,(x,y)=>y%32<4||x<3||x>60?papan(x,y):y%32<8?[50,34,22]:[[150,52,44],[52,96,142],[76,126,62],[188,150,62]][(x/6|0)*3+(y/32|0)&3].map(v=>v*(x%6==0?.5:1)));
+ubin(31,(x,y)=>x>14&&x<50&&y>30&&y<52?campur([255,210,80],[150,40,10],derau(x,y,4,8,58)*1.4-.2):susun([108,110,114],[148,150,152],[74,76,80],56,16,32)(x,y));
 }
 const tex=new Image();tex.src=atlas.toDataURL();
-const tileOf=t=>({29:16,30:17,31:18,32:19,33:20,28:8,15:11,24:12,25:13,26:14,27:15})[t]||t;
-const icon=t=>{if(!t||t>9&&t!=15&&t<24)return'none';const c=document.createElement('canvas');c.width=c.height=T;c.getContext('2d').drawImage(atlas,tileOf(t)*T,0,T,T,0,0,T,T);return'url('+c.toDataURL()+')'};
+const tileOf=t=>({39:22,40:23,41:24,42:25,43:26,44:27,45:28,46:29,47:30,48:31,29:16,30:17,31:18,32:19,33:20,28:8,15:11,24:12,25:13,26:14,27:15})[t]||t;
+const icon=t=>{if(!t||t>9&&t!=15&&t<24||t>=34&&t<39||t>=49)return'none';const c=document.createElement('canvas');c.width=c.height=T;c.getContext('2d').drawImage(atlas,tileOf(t)*T,0,T,T,0,0,T,T);return'url('+c.toDataURL()+')'};
 let survival=true,hp=10,food=10,inv={10:3},view=0,mining=false,prog=0,walk=0;
 try{const v=JSON.parse(localStorage.getItem('blokinv'));if(v)inv=v}catch(e){}
 let seed=0,edits={},pick=4,started=false,isHost=false,peer=null,hostConn=null,code='';
@@ -177,15 +171,15 @@ function column(X,Z){
 }
 const VG=112;
 function desa(gx,gz){if(cfg.type!='f'&&rnd(gx*91+5,gz*57+9)>.45)return;return[gx*VG+30+(rnd(gx,gz*3)*50|0),gz*VG+30+(rnd(gx*3,gz)*50|0)]}
-function dekatDesa(x,z){const v=desa(Math.floor(x/VG),Math.floor(z/VG));return v&&Math.abs(x-v[0])<27&&Math.abs(z-v[1])<27}
+function dekatDesa(x,z){const v=desa(Math.floor(x/VG),Math.floor(z/VG));return v&&Math.abs(x-v[0])<40&&Math.abs(z-v[1])<40}
 function bangun(set,ox,oz){
-  for(let gx=Math.floor((ox-40)/VG);gx<=Math.floor((ox+56)/VG);gx++)for(let gz=Math.floor((oz-40)/VG);gz<=Math.floor((oz+56)/VG);gz++){
-    const v=desa(gx,gz);if(!v||Math.abs(v[0]-ox-8)>38||Math.abs(v[1]-oz-8)>38)continue;
+  for(let gx=Math.floor((ox-56)/VG);gx<=Math.floor((ox+72)/VG);gx++)for(let gz=Math.floor((oz-56)/VG);gz<=Math.floor((oz+72)/VG);gz++){
+    const v=desa(gx,gz);if(!v||Math.abs(v[0]-ox-8)>50||Math.abs(v[1]-oz-8)>50)continue;
     const [X,Z]=v,{h,bio}=column(X,Z);if(h<=SEA||h>30)continue;
     const [dinding,atapB,tiang]={gurun:[7,29,31],pantai:[9,32,4],salju:[24,8,31],sakura:[29,9,24],hutan:[4,31,4]}[bio]||[9,29,4];
     const rata=(x,z,l)=>{for(let y=h-6;y<h;y++)set(x,y,z,2,1);set(x,h,z,l);for(let y=h+1;y<h+10;y++)set(x,y,z,0)};
-    for(let a=-23;a<=23;a++)for(let b=-1;b<=1;b++){rata(X+a,Z+b,7);rata(X+b,Z+a,7)} // jalan
-    for(const [i,j] of [[-8,-7],[8,-7],[-8,7],[8,7],[-18,-7],[18,-7],[-18,7],[18,7],[-7,-18],[7,18]]){
+    for(let a=-36;a<=36;a++)for(let b=-1;b<=1;b++){rata(X+a,Z+b,7);rata(X+b,Z+a,7)} // jalan
+    for(const [i,j] of [[-8,-7],[8,-7],[-8,7],[8,7],[-18,-7],[18,-7],[-18,7],[18,7],[-7,-18],[7,18],[-28,-7],[28,-7],[-28,7],[28,7],[-7,-30],[7,-30],[-7,30],[7,30],[18,-19],[-18,19]]){
       if(rnd(X+i,Z+j)<.2)continue;const hx=X+i,hz=Z+j,depan=j<0?3:-3;
       for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){rata(hx+a,hz+b,31);
         const tepi=Math.abs(a)==3||Math.abs(b)==3,sudut=Math.abs(a)==3&&Math.abs(b)==3;
@@ -203,12 +197,13 @@ function mataAir(X,Z){
   if(rnd(X*31+7,Z*47+11)>.06)return 0;const h=column(X,Z).h;
   return h>=SEA+6&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>h-column(X+a,Z+b).h>=3)?h:0;
 }
+function bijihDi(X,y,Z){const r=rnd(X*7+y*131,Z*13+y*57);return r<.022?39:r<.036?40:r<.043&&y<16?41:r<.048&&y<10?42:r<.051&&y<6?43:r>.985?44:3}
 function gen(cx,cz){
   const d=new Uint8Array(S*S*H),ox=cx*S,oz=cz*S;
   const set=(X,y,Z,t,keep)=>{const x=X-ox,z=Z-oz;if(x<0||z<0||x>=S||z>=S||y<0||y>=H)return;const i=x+z*S+y*S*S;if(!keep||!d[i])d[i]=t};
   for(let X=ox;X<ox+S;X++)for(let Z=oz;Z<oz+S;Z++){
     const {h,bio}=column(X,Z),top=bio=='laut'||bio=='pantai'||bio=='gurun'?7:h>34?28:bio=='salju'?8:h>27?3:1;
-    for(let y=0;y<=h;y++)set(X,y,Z,y==h?top:y>h-4?(top==7?7:2):y>2&&y%6==0?2:3);
+    for(let y=0;y<=h;y++)set(X,y,Z,y==h?top:y>h-4?(top==7?7:2):y>2&&y%6==0?2:y<h-4?bijihDi(X,y,Z):3);
     for(let y=h+1;y<=SEA;y++)set(X,y,Z,6);
   }
   // cabang: garis balok dari batang ke luar
@@ -251,7 +246,7 @@ function get(x,y,z){
   return chunk(cx,cz).d[x-cx*S+(z-cz*S)*S+y*S*S];
 }
 const solid=(x,y,z)=>{const t=get(x,y,z);return t&&t!=6};
-const valid=(x,y,z,t)=>[x,y,z,t].every(Number.isInteger)&&y>0&&y<H&&(t>=0&&t<10||t==15||t>=24&&t<34)&&Math.abs(x)<1e6&&Math.abs(z)<1e6;
+const valid=(x,y,z,t)=>[x,y,z,t].every(Number.isInteger)&&y>0&&y<H&&(t>=0&&t<10||t==15||t>=24&&t<34||t>=39&&t<49)&&Math.abs(x)<1e6&&Math.abs(z)<1e6;
 function setBlock(x,y,z,t){
   if(!valid(x,y,z,t))return false;
   edits[x+','+y+','+z]=t;
@@ -275,7 +270,7 @@ const local=(x,y)=>turned()?[y,-x]:[x,y];
 function size(){const w=$('c').clientWidth,h=$('c').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const wind={value:0};
-const map=new THREE.CanvasTexture(atlas);map.magFilter=THREE.NearestFilter;map.minFilter=THREE.NearestMipmapLinearFilter;map.anisotropy=R.capabilities.getMaxAnisotropy();
+const map=new THREE.CanvasTexture(atlas);map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.anisotropy=R.capabilities.getMaxAnisotropy();
 const mat=new THREE.MeshLambertMaterial({vertexColors:true,map,alphaTest:.5});
 const wmat=new THREE.MeshLambertMaterial({vertexColors:true,map,transparent:true,opacity:.65,depthWrite:false});
 const hemi=new THREE.HemisphereLight(0xcfe8ff,0x776655,.7),sunL=new THREE.DirectionalLight(0xfff0c8,.6);scene.add(hemi,sunL);
@@ -286,10 +281,10 @@ for(let i=0;i<30;i++){const x=40+Math.random()*430,y=40+Math.random()*430;for(le
 const ct=new THREE.CanvasTexture(cc);ct.wrapS=ct.wrapT=THREE.RepeatWrapping;
 const clouds=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide}));
 clouds.rotation.x=-Math.PI/2;scene.add(clouds);
-const pc=document.createElement('canvas');pc.width=32;pc.height=16;const pg=pc.getContext('2d');
-for(const ox of [0,16]){pg.fillStyle='#7edc45';for(let x=1;x<15;x+=2){const h=4+Math.random()*(ox?5:11)|0;pg.fillRect(ox+x,16-h,1,h)}}
+const pc=document.createElement('canvas');pc.width=128;pc.height=64;const pg=pc.getContext('2d');
+pg.scale(4,4);for(const ox of [0,16]){pg.strokeStyle='#6fbf3c';pg.lineWidth=.7;for(let x=1;x<15;x+=1.6){const h=4+Math.random()*(ox?5:10);pg.beginPath();pg.moveTo(ox+x,16);pg.quadraticCurveTo(ox+x,16-h*.6,ox+x+Math.random()*3-1.5,16-h);pg.stroke()}}
 pg.fillStyle='#fff';pg.fillRect(22,3,5,3);pg.fillRect(23,2,3,5);pg.fillStyle='#ffc928';pg.fillRect(23,3,3,3);pg.fillStyle='#4f9a32';pg.fillRect(24,7,1,9);
-const pt=new THREE.CanvasTexture(pc);pt.magFilter=pt.minFilter=THREE.NearestFilter;
+const pt=new THREE.CanvasTexture(pc);
 const gmat=new THREE.MeshLambertMaterial({map:pt,alphaTest:.5,side:THREE.DoubleSide,emissive:0x0a1a05});
 gmat.onBeforeCompile=sh=>{sh.uniforms.wind=wind;sh.vertexShader='uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(uv.y>.5)transformed.x+=sin(wind*2.5+position.x*2.+position.z)*.09;')};
 const fallMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{wind,terang:{value:1}},
@@ -378,7 +373,7 @@ const KATA=['Halo, selamat datang!','Panen kami bagus tahun ini.','Bawa 1 Akik, 
 function hidupWarga(dt){
   const gx=Math.floor(me.x/VG),gz=Math.floor(me.z/VG),v=desa(gx,gz),ada=v&&Math.hypot(v[0]-me.x,v[1]-me.z)<45,k=ada?v.join():'';
   if(k!=desaKini){warga.splice(0).forEach(g=>scene.remove(g));desaKini=k;
-    if(ada){const c=column(v[0],v[1]);if(c.h>SEA&&c.h<31)for(let i=0;i<6;i++){const g=human([0x2f8f5b,0xc0503a,0x3b6fc4,0x8b4fb0][i%4],0);g.position.set(v[0]+(i%2?3.5:-2.5)+i,c.h+1,v[1]+(i<3?.5:-.5));g.home=[v[0],v[1]];g.w=i;g.turn=0;g.add(papan('Warga'));warga.push(g)}}}
+    if(ada){const c=column(v[0],v[1]);if(c.h>SEA&&c.h<31)for(let i=0;i<10;i++){const g=human([0x2f8f5b,0xc0503a,0x3b6fc4,0x8b4fb0][i%4],0);g.position.set(v[0]+(i%2?3.5:-2.5)+i,c.h+1,v[1]+(i<5?.5:-.5));g.home=[v[0],v[1]];g.w=i;g.turn=0;g.add(papan('Warga'));warga.push(g)}}}
   for(const g of warga){
     const p=g.position,d=Math.hypot(me.x-p.x,me.z-p.z);
     if(d<3){g.rotation.y=Math.atan2(p.x-me.x,p.z-me.z);swing(g,0);continue}
@@ -453,7 +448,7 @@ function build(c){
       for(const i of flip?[0,2,1,0,3,2]:[0,1,2,0,2,3]){
         const a=v[i*3],b=v[i*3+1],d=v[i*3+2],g=t==6?tepi(X+a,y,Z+d):sudut(X+a,y+b,Z+d);
         nor.push(dx+g[3]*1.2,dy+g[4]*1.2,dz+g[5]*1.2);
-        p.push(X+a+g[0],y+b+g[1],Z+d+g[2]);const tn=t==28?[.62,.82,1]:t==3&&y%7<2?[.74,.71,.68]:[1,1,1],vr=1-((X*7+y*13+Z*5)&3)*.03;
+        p.push(X+a+g[0],y+b+g[1],Z+d+g[2]);const tn=t==28?[.62,.82,1]:t==3&&y%7<2?[.74,.71,.68]:[1,1,1],vr=1;
         col.push(sh[i]*tn[0]*vr,sh[i]*tn[1]*vr,sh[i]*tn[2]*vr);
         const U=dx?d:a,V=dy?d:b;uv.push((tile+.03+U*.94)/32,.03+V*.94);
       }
@@ -641,7 +636,7 @@ function give(t,n){
 }
 const items=[];
 function spawnDrop(t,x,y,z){
-  const block=t<10||t==15||t>=24;
+  const block=t<10||t==15||t>=24&&t<34||t>=39&&t<49;
   const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,.3),new THREE.MeshBasicMaterial(block?{map:new THREE.TextureLoader().load(icon(t).slice(4,-1))}:{color:t==37?0xd9342b:t==38?0xc2185b:t==34?0x9a8a3a:t==35?0xe8c654:t==13?0x3fe0c0:t==20?0xb5533c:t==21?0x8a4a22:t==22?0xfff3dc:0xf2d21b}));
   m.position.set(x,y,z);scene.add(m);items.push({m,t,y,age:0});
 }
@@ -663,14 +658,14 @@ function stacks(){
   return a;
 }
 const ART=(()=>{const L={10:'e8c31e:3,9,8,3 9,6,4,4 11,4,2,3;7a5a12:11,3,2,1',11:'8a5a2b:4,11,2,2 6,9,2,2 8,7,2,2 10,5,2,2',12:'b9bfc6:3,3,10,2 2,5,2,2 12,5,2,2;8a5a2b:7,5,2,9',13:'2fd3b0:5,4,6,8 4,6,8,4;bffff0:6,5,2,2',14:'cfe8ff:6,2,4,3;7aa33a:4,5,8,9;e8d9a0:5,7,6,2',16:'8a4f2a:4,4,8,10;a8683a:5,9,6,4;e0b050:7,9,2,2;5a3018:5,2,6,2',17:'dfe6ee:11,2,3,3 9,4,3,3 7,6,3,3 5,8,3,3;6b4520:3,9,5,2 6,11,2,2 3,12,3,3',18:'b9bfc6:7,2,6,5 6,3,2,3;8a5a2b:9,7,2,2 7,9,2,2 5,11,2,3',19:'b9bfc6:9,2,4,5 8,3,6,3;8a5a2b:8,7,2,2 6,9,2,2 4,11,2,2',20:'c0453a:3,5,9,7;e8857a:5,7,4,3;f4ead8:11,10,3,2 12,12,3,3',21:'7a3a1c:4,3,4,4 6,6,4,4 8,9,4,4;caa05a:2,1,2,2 12,13,2,2',22:'fff4e0:6,3,4,2 5,5,6,8 4,7,8,4;ffffff:6,6,2,2',23:'8a5a2b:2,8,12,3 4,11,8,3;e8902a:3,6,10,2;fff4e0:6,4,1,2 10,3,1,3'};
-  const o={};L[34]='c9a24a:4,9,2,3 8,5,2,3 11,10,2,3;6aa83a:5,7,1,2 9,3,1,2';L[35]='e8c654:6,2,4,7 5,4,6,3;a17c1f:7,9,2,6';L[36]='c98a3c:2,7,12,6 4,5,8,3;f0c070:4,7,2,4 8,7,2,4';L[37]='d9342b:4,5,8,8 5,13,6,1;ff8a7a:5,6,2,2;5a3018:8,2,1,3;5cae3c:9,3,3,2';L[38]='c2185b:3,9,5,5 9,8,5,5;ff7aa8:4,10,2,2 10,9,2,2;5cae3c:5,4,1,5 6,3,4,1 10,4,1,4';for(const t in L){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(const bag of L[t].split(';')){const [w,r]=bag.split(':');g.fillStyle='#'+w;for(const q of r.split(' '))g.fillRect(...q.split(',').map(Number))}o[t]='url('+c.toDataURL()+')'}return o})();
+  const o={};L[49]='d8dade:3,8,10,3 5,6,8,2;8d9196:3,11,10,1';L[50]='f5c53a:3,8,10,3 5,6,8,2;b8860b:3,11,10,1';L[51]='5fe8e8:5,4,6,3 3,7,10,3 5,10,6,2 7,12,2,2';L[52]='e4e6ea:3,3,10,2 2,5,2,3 12,5,2,3;8a5a2b:7,5,2,9';L[53]='5fe8e8:11,2,3,3 9,4,3,3 7,6,3,3 5,8,3,3;6b4520:3,9,5,2 6,11,2,2 3,12,3,3';L[54]='ffd23f:4,5,8,8 5,13,6,1;fff6b0:5,6,2,2;5cae3c:9,3,3,2';L[55]='f6e6c8:3,7,10,6;e8506a:3,6,10,2 6,4,1,2 10,4,1,2';L[34]='c9a24a:4,9,2,3 8,5,2,3 11,10,2,3;6aa83a:5,7,1,2 9,3,1,2';L[35]='e8c654:6,2,4,7 5,4,6,3;a17c1f:7,9,2,6';L[36]='c98a3c:2,7,12,6 4,5,8,3;f0c070:4,7,2,4 8,7,2,4';L[37]='d9342b:4,5,8,8 5,13,6,1;ff8a7a:5,6,2,2;5a3018:8,2,1,3;5cae3c:9,3,3,2';L[38]='c2185b:3,9,5,5 9,8,5,5;ff7aa8:4,10,2,2 10,9,2,2;5cae3c:5,4,1,5 6,3,4,1 10,4,1,4';for(const t in L){const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');for(const bag of L[t].split(';')){const [w,r]=bag.split(':');g.fillStyle='#'+w;for(const q of r.split(' '))g.fillRect(...q.split(',').map(Number))}o[t]='url('+c.toDataURL()+')'}return o})();
 function slot(it,cls,fn){
   const b=document.createElement('button');b.className='slot '+cls;
   if(it){b.title=NAME[it.t];b.style.backgroundImage=ART[it.t]||icon(it.t);b.textContent=it.n;b.onclick=fn}
   return b;
 }
 function choose(i){sel=i;bar()}
-const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[15,1,{9:4}],[12,1,{3:3,11:2},1],[18,1,{9:3,11:2},1],[19,1,{9:1,11:2},1],[17,1,{3:2,11:1},1],[16,1,{5:6,11:2},1],[14,1,{13:1,10:2},1],[21,1,{20:1,11:1},1],[23,1,{20:1,22:1,10:1},1],[36,1,{35:3},1],[30,2,{7:2},1],[29,2,{2:3},1],[31,4,{3:4},1],[32,1,{5:4},1],[33,2,{30:1,13:1},1]];
+const RECIPES=[[9,4,{4:1}],[11,4,{9:2}],[15,1,{9:4}],[12,1,{3:3,11:2},1],[18,1,{9:3,11:2},1],[19,1,{9:1,11:2},1],[17,1,{3:2,11:1},1],[16,1,{5:6,11:2},1],[14,1,{13:1,10:2},1],[21,1,{20:1,11:1},1],[23,1,{20:1,22:1,10:1},1],[36,1,{35:3},1],[49,1,{40:1,39:1},1],[50,1,{41:1,39:1},1],[52,1,{49:3,11:2},1],[53,1,{51:2,11:1},1],[54,1,{37:1,50:4},1],[55,1,{35:3,22:1},1],[47,1,{9:6},1],[48,1,{3:8},1],[45,2,{26:4},1],[46,2,{8:4},1],[30,2,{7:2},1],[29,2,{2:3},1],[31,4,{3:4},1],[32,1,{5:4},1],[33,2,{30:1,13:1},1]];
 function atTable(){
   const x=Math.floor(me.x),y=Math.floor(me.y),z=Math.floor(me.z);
   for(let a=-3;a<4;a++)for(let b=-2;b<3;b++)for(let c=-3;c<4;c++)if(get(x+a,y+b,z+c)==15)return true;
@@ -757,7 +752,7 @@ function strike(){
   for(let i=0;i<animals.length;i++){
     const g=animals[i],dx=g.position.x-me.x,dz=g.position.z-me.z,d=Math.hypot(dx,dz);
     if(d<3&&me.q<.3&&Math.abs(g.position.y-me.y)<2&&(dx*fx+dz*fz)/(d||1)>.85){
-      sfx(300,.2,.4,.6);g.life-=pick==17?3:1;g.angry=5;
+      sfx(300,.2,.4,.6);g.life-=pick==53?5:pick==17?3:1;g.angry=5;
       const red=c=>g.traverse(o=>{if(o.material)o.material.emissive.setHex(c)});red(0xcc0000);setTimeout(red,250,0);
       if(g.life<=0){const q=g.position;const jatuh=g.kind==2?[22,20]:g.kind==0||g.kind==3?[20,20]:[20];jatuh.forEach((t,n)=>spawnDrop(t,q.x+n*.4,q.y+.5,q.z));scene.remove(g);animals.splice(i,1)}
       return true;
@@ -852,11 +847,11 @@ function life(dt,light){
 function mine(dt){
   const a=mining&&started&&target();if(!a){prog=0;crack.visible=false;$('x').textContent='+';return}
   const k=a.c.join();if(k!=mine.k){mine.k=k;prog=0}
-  const t=get(...a.c);prog+=dt*(pick==12&&t==3||pick==18&&(t==24||t==4||t==9||t==15)||pick==19&&(t==1||t==2||t==7||t==8)?4:1);
+  const t=get(...a.c);prog+=dt*(pick==52&&(t==3||t>=39&&t<45)?3:1)*(pick==12&&(t==3||t>=39&&t<45)||pick==18&&(t==24||t==4||t==9||t==15)||pick==19&&(t==1||t==2||t==7||t==8)?4:1);
   const need=survival?HARD[t]:.15;
   if((hitT-=dt)<0){hitT=.25;sfx(material(t),.09,.5)}crack.visible=true;crack.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);crack.material.map=cracks[Math.min(3,prog/need*4|0)];
   const [bx,by,bz]=a.c,basah=by<=SEA&&[[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([i,j,k])=>get(bx+i,by+j,bz+k)==6);
-  if(prog>=need&&change(a.c,0)){fisika(bx,by,bz);prog=0;burst(a.c,t);crack.visible=false;sfx(material(t)*.7,.25,.8);if(survival){const [x,y,z]=a.c;spawnDrop(t==1?2:t==24?4:LEAF(t)?5:t,x+.5,y+.4,z+.5);if(t==3&&Math.random()<.08)spawnDrop(13,x+.5,y+.8,z+.5);if(t==1&&Math.random()<.4)spawnDrop(34,x+.6,y+.6,z+.4);if(LEAF(t)&&Math.random()<.3)spawnDrop(t==26?38:t==5&&Math.random()<.6?37:10,x+.3,y+.6,z+.5)}}
+  if(prog>=need&&change(a.c,0)){fisika(bx,by,bz);prog=0;burst(a.c,t);crack.visible=false;sfx(material(t)*.7,.25,.8);if(survival){const [x,y,z]=a.c;spawnDrop(t==1?2:t==24?4:t==42?51:LEAF(t)?5:t,x+.5,y+.4,z+.5);if(t==3&&Math.random()<.08)spawnDrop(13,x+.5,y+.8,z+.5);if(t==1&&Math.random()<.4)spawnDrop(34,x+.6,y+.6,z+.4);if(LEAF(t)&&Math.random()<.3)spawnDrop(t==26?38:t==5&&Math.random()<.6?37:10,x+.3,y+.6,z+.5)}}
 }
 // ---------- ladang ----------
 let ladang={};try{ladang=JSON.parse(localStorage.getItem('blokladang'))||{}}catch(e){}
@@ -928,7 +923,7 @@ function use(){
   if(pick==35)return;
   if(FOOD[pick]){if(inv[pick]>0&&food<10){food=Math.min(10,food+FOOD[pick]);sfx(500,.2,.5);give(pick,-1)}return}
   if(pick==14){if(inv[14]>0&&hp<10){hp=10;give(14,-1)}return}
-  if(!pick||pick>9&&pick!=15&&pick<24||pick==6||survival&&!(inv[pick]>0))return;
+  if(!pick||pick>9&&pick!=15&&pick<24||pick>48||pick==6||survival&&!(inv[pick]>0))return;
   const a=target();if(!a||!a.prev)return;const [x,y,z]=a.prev;
   if(Math.abs(x+.5-me.x)<.8&&Math.abs(z+.5-me.z)<.8&&y+1>me.y&&y<me.y+1.6)return;
   if(change(a.prev,pick)){if(pick==7){const [px,py,pz]=a.prev;if(py>1&&(!get(px,py-1,pz)||get(px,py-1,pz)==6)){let b=py;while(b>1&&(!get(px,b-1,pz)||get(px,b-1,pz)==6))b--;change(a.prev,0);change([px,b,pz],7)}}sfx(material(pick),.12,.6);if(survival)give(pick,-1)}
